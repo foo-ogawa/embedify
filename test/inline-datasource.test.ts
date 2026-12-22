@@ -759,3 +759,33 @@ describe('what an inline block may run and reach', () => {
     expect(parseInlineContent('x', 'toString', {}, {})).toBe('x');
   });
 });
+
+describe('quoting and escaping in inline CSV and tables', () => {
+  it('reads a quoted CSV value with a comma, a quote and a line break as one value', () => {
+    expect(parseInlineContent('name,note\n"Doe, Jane","a ""b""\nc"', 'csv')).toEqual([
+      { name: 'Doe, Jane', note: 'a "b"\nc' },
+    ]);
+  });
+
+  it('accepts short and long rows and quotes inside an unquoted value', () => {
+    expect(parseInlineContent('a, b\r\n1\r\n2,3,4\n\n   \nsay "hi" now,5', 'csv')).toEqual([
+      { a: '1', b: '' },
+      { a: '2', b: '3' },
+      { a: 'say "hi" now', b: '5' },
+    ]);
+  });
+
+  it('keeps a row of empty values', () => {
+    expect(parseInlineContent('a,b\n,', 'csv')).toEqual([{ a: '', b: '' }]);
+  });
+
+  it('rejects a quote that is not closed', () => {
+    expect(() => parseInlineContent('a,b\n"1,2', 'csv')).toThrow(/quote/i);
+  });
+
+  it('reads \\| in a table as a | of the cell', () => {
+    expect(parseInlineContent('| a \\| b | c |\n|---|---|\n| x \\| y | z |', 'table')).toEqual([
+      { 'a | b': 'x | y', c: 'z' },
+    ]);
+  });
+});

@@ -5,7 +5,7 @@
  */
 
 import { readFile, writeFile, access, mkdir } from 'node:fs/promises';
-import { resolve, relative } from 'node:path';
+import { resolve, relative, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { createRequire } from 'node:module';
 import yaml from 'js-yaml';
@@ -14,11 +14,12 @@ import chokidar from 'chokidar';
 import { tsImport } from 'tsx/esm/api';
 import { register as registerTsxCommonJs } from 'tsx/cjs/api';
 import { createProgram, type CommandHandlers } from './generated/program.js';
-import type { EmbedocConfig, EmbedDefinition, CustomDatasourceDefinition, InlineFormatParser } from './types/index.js';
+import type { EmbedocConfig, EmbedDefinition, CustomDatasourceDefinition, InlineFormatParser, ProcessResult } from './types/index.js';
 import { initializeDatasources, closeDatasources } from './datasources/index.js';
 import { build, getTargetFiles } from './core/processor.js';
 import { generateAll } from './core/generator.js';
 import { DependencyGraph } from './core/dependency.js';
+import { globBases } from './utils/glob.js';
 
 const require = createRequire(import.meta.url);
 const pkg = require('../package.json') as { version: string };
@@ -166,6 +167,16 @@ async function loadCustomDatasources(
     throw new Error(`Could not load custom datasources from ${datasourcesDir}: ${message}`, {
       cause: error,
     });
+  }
+}
+
+/** Show why each failed file failed. */
+function printFailures(results: ProcessResult[]): void {
+  for (const r of results) {
+    if (!r.success && r.error) {
+      console.error(pc.red(`\n   Error in ${r.filePath}:`));
+      console.error(`   ${r.error.message}`);
+    }
   }
 }
 
@@ -361,12 +372,7 @@ export const inlineFormats = {
       }
 
       // Show error details for failures
-      for (const r of result.results) {
-        if (!r.success && r.error) {
-          console.error(pc.red(`\n   Error in ${r.filePath}:`));
-          console.error(`   ${r.error.message}`);
-        }
-      }
+      printFailures(result.results);
 
       process.exit(result.failedFiles > 0 ? 1 : 0);
     } catch (error) {
@@ -482,8 +488,11 @@ export const inlineFormats = {
         console.log(`   Additional paths: ${additionalWatchPaths.map(p => relative(process.cwd(), p)).join(', ')}`);
       }
 
-      const watcher = chokidar.watch([...patterns, ...additionalWatchPaths], {
-        ignored: ['**/node_modules/**', '**/.git/**'],
+      // chokidar takes paths, not globs: watch where each pattern's files are
+      const documentPaths = [...new Set(patterns.flatMap(globBases))];
+      const watcher = chokidar.watch([...documentPaths, ...additionalWatchPaths], {
+        ignored: (path: string) =>
+          relative(process.cwd(), path).split(sep).some((s) => s === 'node_modules' || s === '.git'),
         persistent: true,
         ignoreInitial: true,
       });
@@ -492,12 +501,31 @@ export const inlineFormats = {
       let debounceTimer: ReturnType<typeof setTimeout> | null = null;
       const pendingChanges = new Map<string, 'change' | 'add'>();
 
+      // What builds wrote: a change event for that very content is watch's own write
+      const writtenByBuild = new Map<string, string>();
+      const isOwnWrite = async (filePath: string): Promise<boolean> => {
+        const written = writtenByBuild.get(filePath);
+        if (written === undefined) return false;
+        const current = await readFile(filePath, {
+          encoding: config.output?.encoding ?? 'utf-8',
+        }).catch(() => undefined);
+        if (current === written) return true;
+        writtenByBuild.delete(filePath);
+        return false;
+      };
+
       const processChanges = async () => {
-        const changes = new Map(pendingChanges);
+        const pending = [...pendingChanges.keys()];
         pendingChanges.clear();
 
+        const changes: string[] = [];
+        for (const filePath of pending) {
+          if (!(await isOwnWrite(filePath))) changes.push(filePath);
+        }
+        if (changes.length === 0) return;
+
         let renderersReloaded = false;
-        for (const [filePath] of changes) {
+        for (const filePath of changes) {
           if (filePath.startsWith(renderersDir) && filePath.endsWith('.ts')) {
             console.log(pc.yellow(`\n🔄 Renderer changed: ${relative(process.cwd(), filePath)}`));
             console.log(pc.cyan('   Reloading renderers...'));
@@ -518,30 +546,17 @@ export const inlineFormats = {
           await depGraph.build();
         }
 
-        // Identify affected documents
-        const affectedDocs = new Set<string>();
-
-        for (const [filePath] of changes) {
-          const affected = depGraph.getAffectedDocuments(filePath);
-          for (const doc of affected) {
-            affectedDocs.add(doc);
-          }
+        // Identify affected documents: those that depend on a changed file, and
+        // changed documents themselves, as far as they are files of a target now
+        const targetFiles = new Set<string>();
+        for (const target of config.targets) {
+          for (const file of await getTargetFiles(target)) targetFiles.add(resolve(file));
         }
-
-        if (affectedDocs.size === 0) {
-          // Changed file might be a document itself
-          for (const [filePath] of changes) {
-            const absolutePath = resolve(filePath);
-            // Check if it is a file of a target
-            for (const target of config.targets) {
-              const files = await getTargetFiles(target);
-              if (files.some((f) => resolve(f) === absolutePath)) {
-                affectedDocs.add(absolutePath);
-                break;
-              }
-            }
-          }
-        }
+        const affectedDocs = new Set(
+          changes
+            .flatMap((filePath) => [filePath, ...depGraph.getAffectedDocuments(filePath)])
+            .filter((filePath) => targetFiles.has(filePath))
+        );
 
         if (affectedDocs.size === 0) {
           console.log(pc.gray('\n   No affected documents found'));
@@ -565,10 +580,18 @@ export const inlineFormats = {
             customInlineFormats: customModules.inlineFormats,
           });
 
+          for (const r of result.results) {
+            if (r.written !== undefined) writtenByBuild.set(resolve(r.filePath), r.written);
+          }
+
           if (result.totalMarkersUpdated > 0) {
             console.log(pc.green(`   ✅ Updated ${result.totalMarkersUpdated} marker(s)`));
-          } else {
+          } else if (result.failedFiles === 0) {
             console.log(pc.gray('   No markers updated'));
+          }
+          if (result.failedFiles > 0) {
+            console.log(pc.red(`   Failed: ${result.failedFiles}`));
+            printFailures(result.results);
           }
 
           // Update dependency graph
@@ -579,6 +602,14 @@ export const inlineFormats = {
         }
       };
 
+      // One rebuild at a time, so that the next one knows what this one wrote
+      let rebuilding = Promise.resolve();
+      const rebuild = () => {
+        rebuilding = rebuilding.then(processChanges).catch((error) => {
+          console.error(pc.red('   ❌ Error:'), error);
+        });
+      };
+
       // Handle file changes with debounce
       const handleChange = (type: 'change' | 'add') => (filePath: string) => {
         pendingChanges.set(resolve(filePath), type);
@@ -587,7 +618,7 @@ export const inlineFormats = {
           clearTimeout(debounceTimer);
         }
 
-        debounceTimer = setTimeout(processChanges, 200);
+        debounceTimer = setTimeout(rebuild, 200);
       };
 
       watcher.on('change', handleChange('change'));

@@ -21,19 +21,25 @@ export const DEFAULT_COMMENT_STYLES: Record<string, CommentStyle> = {
 /**
  * Parse attribute string into object
  * Example: 'id="users" schema="public"' -> { id: 'users', schema: 'public' }
+ *
+ * A value is quoted with `"` or `'` and ends at the same quote.
+ *
+ * @throws If part of the string is not a `name="value"` or `name='value'` pair.
  */
 export function parseAttributes(attrString: string): Record<string, string> {
   const result: Record<string, string> = {};
-  // Match key="value" or key='value' patterns
-  const attrRegex = /(\w+)=["']([^"']*)["']/g;
-  let match: RegExpExecArray | null;
 
-  while ((match = attrRegex.exec(attrString)) !== null) {
-    const key = match[1];
-    const value = match[2];
-    if (key && value !== undefined) {
-      result[key] = value;
+  const rest = attrString.replace(
+    /([^\s"'=]+)=(?:"([^"]*)"|'([^']*)')/g,
+    (_, key: string, double: string | undefined, single: string | undefined) => {
+      result[key] = double ?? single ?? '';
+      return ' ';
     }
+  );
+  if (rest.trim() !== '') {
+    throw new Error(
+      `Unreadable attribute "${rest.trim()}" in: ${attrString} (write name="value" or name='value')`
+    );
   }
 
   return result;
@@ -108,8 +114,8 @@ export function parseFrontmatter(content: string): ParsedFrontmatter {
  */
 export interface MarkerParseOptions {
   /**
-   * The content is Markdown: markers inside fenced code blocks are example
-   * code, not markers, and are skipped (see {@link isMarkdownFile}).
+   * The content is Markdown: markers inside fenced code blocks and inline code
+   * are example code, not markers, and are skipped (see {@link isMarkdownFile}).
    */
   markdown?: boolean;
 }
@@ -155,7 +161,55 @@ export function codeFenceRanges(content: string): [number, number][] {
 }
 
 /**
- * Test for "index is inside one of the ranges" (ranges from {@link codeFenceRanges}).
+ * Ranges `[start, end)` of the inline code spans of one line of Markdown.
+ *
+ * A run of backticks opens a span when a run of the same length closes it on
+ * the line (in a table row, before the next `|`). A backtick that is escaped
+ * or inside a comment opens nothing; inside a span, neither has a meaning.
+ */
+function codeSpanRanges(line: string): [number, number][] {
+  const ranges: [number, number][] = [];
+  const tableRow = /^\s*\|/.test(line);
+  // An escaped character, a comment, or a run of backticks
+  const opener = /\\.|<!--.*?-->|`+/g;
+  let match: RegExpExecArray | null;
+  while ((match = opener.exec(line)) !== null) {
+    const run = match[0];
+    if (!run.startsWith('`')) continue;
+    const closer = new RegExp(`(?<!\`)${run}(?!\`)`, 'g');
+    closer.lastIndex = opener.lastIndex;
+    const close = closer.exec(line);
+    if (close && !(tableRow && /(?<!\\)\|/.test(line.slice(opener.lastIndex, close.index)))) {
+      opener.lastIndex = closer.lastIndex;
+      ranges.push([match.index, opener.lastIndex]);
+    }
+  }
+  return ranges;
+}
+
+/**
+ * Test for "index is in the code of Markdown content", where marker syntax is
+ * example text: a fenced code block or an inline code span. Spans are read
+ * only for the lines that are asked about.
+ */
+function markdownCode(content: string): (index: number) => boolean {
+  const inFence = insideRanges(codeFenceRanges(content));
+  const lines = new Map<number, (column: number) => boolean>();
+  return (index) => {
+    if (inFence(index)) return true;
+    const start = content.lastIndexOf('\n', index - 1) + 1;
+    let inSpan = lines.get(start);
+    if (!inSpan) {
+      const end = content.indexOf('\n', index);
+      inSpan = insideRanges(codeSpanRanges(content.slice(start, end === -1 ? content.length : end)));
+      lines.set(start, inSpan);
+    }
+    return inSpan(index - start);
+  };
+}
+
+/**
+ * Test for "index is inside one of the ranges".
  */
 function insideRanges(ranges: [number, number][]): (index: number) => boolean {
   return (index) => ranges.some(([from, to]) => index >= from && index < to);
@@ -181,6 +235,23 @@ function findOutside(
   return null;
 }
 
+/** A start marker found in the scanned content. */
+export interface StartMarker {
+  index: number;
+  text: string;
+}
+
+/** What {@link scanMarkers} finds. */
+export interface MarkerScan {
+  markers: ParsedMarker[];
+  /** For each marker, the start markers its content quotes outside code. */
+  quotedStarts: Map<ParsedMarker, StartMarker[]>;
+  /** Start markers outside code and blocks that no end marker follows. */
+  unterminated: StartMarker[];
+  /** Whether an index of the content is in Markdown code. */
+  inCode: (index: number) => boolean;
+}
+
 /**
  * Parse all markers in a file
  */
@@ -189,9 +260,22 @@ export function parseMarkers(
   commentStyle: CommentStyle,
   options: MarkerParseOptions = {}
 ): ParsedMarker[] {
+  return scanMarkers(content, commentStyle, options).markers;
+}
+
+/**
+ * {@link parseMarkers}, with what a build checks before it rewrites a block.
+ */
+export function scanMarkers(
+  content: string,
+  commentStyle: CommentStyle,
+  options: MarkerParseOptions = {}
+): MarkerScan {
   const markers: ParsedMarker[] = [];
+  const quotedStarts = new Map<ParsedMarker, StartMarker[]>();
+  const unterminated: StartMarker[] = [];
   const { start, end } = commentStyle;
-  const inFence = insideRanges(options.markdown ? codeFenceRanges(content) : []);
+  const inCode = options.markdown ? markdownCode(content) : () => false;
 
   const startEscaped = escapeRegExp(start);
   const endEscaped = end ? escapeRegExp(end) : '';
@@ -210,7 +294,7 @@ export function parseMarkers(
   } else {
     // Line comment style
     startPattern = new RegExp(
-      `${startEscaped}\\s*@embedoc:(?!end\\b)(\\w+)\\s*(.*)$`,
+      `${startEscaped}\\s*@embedoc:(?!end\\b)(\\w+)[^\\S\\r\\n]*(.*)$`,
       'gm'
     );
   }
@@ -227,7 +311,7 @@ export function parseMarkers(
 
   while ((match = startPattern.exec(content)) !== null) {
     const startIndex = match.index;
-    if (inFence(startIndex)) {
+    if (inCode(startIndex)) {
       continue;
     }
     const startMarkerLine = match[0];
@@ -237,7 +321,7 @@ export function parseMarkers(
     // Search for end marker from after start marker
     const afterStart = startIndex + startMarkerLine.length;
     const remainingContent = content.slice(afterStart);
-    const endFound = findOutside(endPattern, content, afterStart, inFence);
+    const endFound = findOutside(endPattern, content, afterStart, inCode);
     const endMatch = endFound && { index: endFound.index - afterStart, 0: endFound[0] };
 
     if (endMatch) {
@@ -257,7 +341,7 @@ export function parseMarkers(
       const existingContent = remainingContent.slice(0, endMarkerStart);
 
       if (templateName) {
-        markers.push({
+        const marker: ParsedMarker = {
           startIndex,
           endIndex,
           templateName,
@@ -265,15 +349,24 @@ export function parseMarkers(
           existingContent,
           startMarkerLine,
           endMarkerLine,
-        });
+        };
+        markers.push(marker);
+        quotedStarts.set(
+          marker,
+          [...existingContent.matchAll(new RegExp(startPattern))]
+            .map((quoted) => ({ index: afterStart + quoted.index, text: quoted[0] }))
+            .filter((quoted) => !inCode(quoted.index))
+        );
       }
       // Blocks do not nest: what is between a block's markers is its content
       // (generated text may quote marker syntax), so scanning resumes after it.
       startPattern.lastIndex = endIndex;
+    } else {
+      unterminated.push({ index: startIndex, text: startMarkerLine });
     }
   }
 
-  return markers;
+  return { markers, quotedStarts, unterminated, inCode };
 }
 
 /**
@@ -343,13 +436,25 @@ export function parseInlineDataMarkers(
   commentStyle: CommentStyle,
   options: MarkerParseOptions = {}
 ): ParsedInlineData[] {
+  return scanInlineDataMarkers(content, commentStyle, scanMarkers(content, commentStyle, options)).data;
+}
+
+/**
+ * {@link parseInlineDataMarkers}, with the start markers whose block has no end
+ * marker: none follows, or another block starts before it (data blocks do not nest).
+ *
+ * @param scan - {@link scanMarkers} of the same content
+ */
+export function scanInlineDataMarkers(
+  content: string,
+  commentStyle: CommentStyle,
+  { markers, inCode }: MarkerScan
+): { data: ParsedInlineData[]; unterminated: StartMarker[] } {
   const results: ParsedInlineData[] = [];
+  const unterminated: StartMarker[] = [];
   const { start, end } = commentStyle;
-  const inFence = insideRanges(options.markdown ? codeFenceRanges(content) : []);
-  const inBlock = insideRanges(
-    parseMarkers(content, commentStyle, options).map((m): [number, number] => [m.startIndex, m.endIndex])
-  );
-  const skip = (index: number): boolean => inFence(index) || inBlock(index);
+  const inBlock = insideRanges(markers.map((m): [number, number] => [m.startIndex, m.endIndex]));
+  const skip = (index: number): boolean => inCode(index) || inBlock(index);
 
   const startEscaped = escapeRegExp(start);
   const endEscaped = end ? escapeRegExp(end) : '';
@@ -370,7 +475,7 @@ export function parseInlineDataMarkers(
   } else {
     // Line comment style - exclude 'end' as a name
     startPattern = new RegExp(
-      `${startEscaped}\\s*@embedoc-data:(?!end\\s*$)([\\w.]+)(?:\\s+(.*))?$`,
+      `${startEscaped}\\s*@embedoc-data:(?!end\\s*$)([\\w.]+)(?:[^\\S\\r\\n]+(.*))?$`,
       'gm'
     );
     endPattern = new RegExp(`${startEscaped}\\s*@embedoc-data:end\\s*$`, 'm');
@@ -392,17 +497,20 @@ export function parseInlineDataMarkers(
       continue;
     }
 
-    // Parse format attribute
-    const attrs = parseAttributes(attrString);
-    const format = (attrs['format'] ?? 'yaml') as ParsedInlineData['format'];
-
     // Find end marker - search from after start marker
     const afterStart = startIndex + startMarkerLine.length;
     const remainingContent = content.slice(afterStart);
     const endFound = findOutside(endPattern, content, afterStart, skip);
     const endMatch = endFound && { index: endFound.index - afterStart, 0: endFound[0] };
 
+    const nextStart = findOutside(startPattern, content, afterStart, skip);
+    if (!endFound || (nextStart && nextStart.index < endFound.index)) {
+      unterminated.push({ index: startIndex, text: startMarkerLine });
+    }
+
     if (endMatch) {
+      const attrs = parseAttributes(attrString);
+      const format = (attrs['format'] ?? 'yaml') as ParsedInlineData['format'];
       const dataContent = remainingContent.slice(0, endMatch.index);
       const startLine = getLineNumber(content, startIndex);
       const endLine = getLineNumber(content, afterStart + endMatch.index + endMatch[0].length);
@@ -418,7 +526,7 @@ export function parseInlineDataMarkers(
     }
   }
 
-  return results;
+  return { data: results, unterminated };
 }
 
 /**

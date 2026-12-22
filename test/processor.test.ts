@@ -301,10 +301,11 @@ describe('build with specific files', () => {
     expect(result.results.map((r) => r.filePath)).toEqual([path.join(tempDir, 'README.md')]);
   });
 
-  it('does not process a named file that its target excludes', async () => {
+  it('fails a named file that its target excludes, and leaves it unwritten', async () => {
     const skipped = path.join(tempDir, 'docs', 'skip', 'b.md');
     const result = await build(config(), embeds, {}, { specificFiles: [skipped] });
-    expect(result.totalFiles).toBe(0);
+    expect(result.failedFiles).toBe(1);
+    expect(result.results[0]?.error?.message).toContain('Not a file of any target');
     expect(await readFile(skipped, 'utf-8')).toBe(marker);
   });
 

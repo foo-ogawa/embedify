@@ -196,10 +196,21 @@ embedoc build --verbose
 
 All commands can be run directly with `npx embedoc <command>` or via package.json scripts after `embedoc init`.
 
-`build` exits with 1 when any file fails. A file fails if it has a marker whose embed no renderer
-provides (the message gives the file and line), and nothing is written to it. The command fails if
-the renderers or custom datasources cannot be loaded. So `embedoc build && git diff --exit-code`
-does not pass on stale content.
+`build` exits with 1 when any file fails. Nothing is written to a failed file. A file fails if:
+
+- it has a marker whose embed no renderer provides (the message gives the file and line)
+- it has a start marker without an end marker, or a block would lose a start marker it quotes
+  (see [Marker Syntax](#marker-syntax))
+- a marker attribute cannot be read
+- it has markers and is not valid UTF-8
+- it was named on the command line and is not a file of any target (it does not exist, or no
+  `pattern` covers it, or `exclude` leaves it out)
+
+The command fails if the renderers or custom datasources cannot be loaded. So
+`embedoc build && git diff --exit-code` does not pass on stale content.
+
+`generate` exits with 1 when a file cannot be generated (see [File Generation](#file-generation)) or
+`--datasource` / `--generator` names nothing in the configuration.
 
 ---
 
@@ -312,7 +323,8 @@ templates_dir: ".embedoc/templates"
 # Output settings
 output:
   encoding: utf-8
-  line_ending: lf  # or "crlf"
+  line_ending: lf  # "crlf" writes the whole file in CRLF. "lf" converts nothing:
+                   # blocks take the line ending of their document
 
 # Inline datasource configuration
 inline_datasource:
@@ -349,7 +361,12 @@ github:
 {comment_start}@embedoc:end{comment_end}
 ```
 
-In Markdown files (`.md`, `.markdown`, `.mdx`), markers inside fenced code blocks (```` ``` ```` or `~~~`) are example code, not markers: they are left as they are. This applies to `@embedoc-data` markers too.
+In Markdown files (`.md`, `.markdown`, `.mdx`), markers inside fenced code blocks (```` ``` ```` or `~~~`) or inline code are example code, not markers: they are left as they are. This applies to `@embedoc-data` markers too. Inline code is read line by line: a run of backticks and the next run of the same length on the same line (in a table row, in the same cell).
+
+- **Every start marker needs an end marker.** One without it, outside code and outside other blocks, fails the file. This applies to `@embedoc-data` markers too: a data block holds hand-written content, so another data start marker before its end marker also means the end marker is missing.
+- **Embed blocks do not nest.** A start marker inside a block is part of its content, such as generated text that quotes the syntax. A rebuild must produce it again at least as often: if the new output drops it, the file fails, because the block's end marker may be missing and the quoted marker may be the next block. If it is only text, empty the block and build again. Quotes in inline code or code fences are not counted.
+- **Attributes** are written `name="value"` or `name='value'`. A value ends at the quote that opened it, so it may contain the other quote. Anything else (no quotes, spaces around `=`, an unclosed quote) fails the file.
+- In the line comment formats (`line`, `hash`, `sql`), a start marker and its attributes are one line.
 
 ### Supported Comment Formats
 
@@ -417,6 +434,8 @@ Use `inline="true"` to prevent newlines around the generated content. Useful for
 ```
 
 Without `inline="true"`, the output would include newlines and break the table formatting.
+
+In Markdown, inline output shares its line with the end marker: a backtick the output does not close can pair with a later one on that line, which turns the end marker into inline code. Keep the backticks of inline output in pairs.
 
 ### Variable References in Attributes
 
@@ -769,6 +788,11 @@ POST,/users,Create user
 <!--@embedoc-data:end-->
 ```
 
+In `csv`, a value may be quoted with `"` to hold commas, line breaks and quotes (written `""`); a
+quote that is not closed, or text after a closing quote, is an error. A row may have fewer values
+than the header (the missing ones are empty) or more (the extra ones are ignored). In `table`,
+write `\|` for a `|` inside a cell.
+
 ### Code Fence Support
 
 For better readability in editors, you can wrap data in code fences:
@@ -1012,7 +1036,15 @@ records whose every listed field equals (as a string) one of its values.
 `prune: true` deletes the files that match `output_path` (with each `{placeholder}` read as `*`)
 and that the generator did not write in this run, such as pages of records that are gone. Use it
 only for a directory that holds nothing but this generator's files. `generate --dry-run` lists
-them without deleting.
+them without deleting. A generator prunes only when none of its files failed (a skipped file is not
+a failure).
+
+These fail the generation:
+
+- a record whose value for a placeholder is missing, `null` or empty
+- a second record, or a second generator, with the same output path in one run; it is not written
+- a `where` field that none of the records has
+- `--datasource` or `--generator` naming nothing in the configuration; nothing is generated
 
 ### Template (Handlebars)
 
@@ -1085,6 +1117,11 @@ Document (.md) → Embed (.ts) → Datasource (.db, .csv, .json)
 embedoc watch --config embedoc.config.yaml
 ```
 
+`watch` monitors the directory each target `pattern` names before its first wildcard (and the file,
+for a pattern without one), the datasource files and the renderers, except `node_modules` and
+`.git`. A changed or added file of a target is rebuilt. A document that fails is reported like
+`build` does, and `watch` keeps running. What `watch` itself writes does not start another rebuild.
+
 ### Debug Dependency Graph
 
 ```bash
@@ -1133,7 +1170,9 @@ embeds:
 Frontmatter values can be referenced in marker attributes using `${...}` syntax.
 
 A build rewrites only the content between markers. Everything else stays byte for byte as it was,
-including the front matter, the blank lines after it, and CRLF line endings.
+including the front matter, the blank lines after it, and CRLF line endings. The blocks it writes
+take the line ending of the document. With `output.line_ending: crlf` the whole file is written in
+CRLF, and a file that is already current is not written. Documents with markers must be UTF-8.
 
 ---
 

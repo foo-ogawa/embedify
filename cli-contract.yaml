@@ -3,7 +3,7 @@ cli_contracts: 0.1.0
 
 info:
   title: embedoc CLI
-  version: 0.14.18
+  version: 0.14.19
   description: >-
     In-place document generator that auto-updates marker blocks in documents
     and source code while preserving manually edited sections. Supports
@@ -118,7 +118,9 @@ command_sets:
           Loads configuration, initializes datasources, loads TypeScript
           renderers, and processes all target files (or specific files if
           provided). Each @embedoc marker block is re-rendered and the
-          content between start/end markers is replaced in-place.
+          content between start/end markers is replaced in-place. In Markdown,
+          markers in code fences and inline code are left alone. Nothing is
+          written to a file that fails.
         usage:
           - embedoc build
           - embedoc build --config embedoc.config.yaml
@@ -175,7 +177,10 @@ command_sets:
             description: >-
               Build failed (config not found, renderers or custom datasources that
               cannot be loaded, datasource error, a marker whose embed no renderer
-              provides, or another marker processing error).
+              provides, a start marker without an end marker, a block that would
+              lose a start marker it quotes, an unreadable marker attribute, a file
+              with markers that is not UTF-8, a named file that no target covers,
+              or another marker processing error).
             stderr:
               format: text
 
@@ -262,8 +267,11 @@ command_sets:
 
           '1':
             description: >-
-              Generation failed (missing --datasource/--all, config not found,
-              datasource error, or template error).
+              Generation failed (missing --datasource/--all, config not found, a
+              --datasource or --generator that is not configured, datasource
+              error, template error, a record without a value for an output_path
+              placeholder, two records with the same output path, or a where field
+              that no record has).
             stderr:
               format: text
 
@@ -286,7 +294,10 @@ command_sets:
           Monitors target files, renderers, and datasource files for changes.
           When a change is detected, rebuilds only affected documents using
           the dependency graph. Renderer changes trigger a full renderer
-          reload and dependency graph rebuild. Runs until interrupted with
+          reload and dependency graph rebuild. Watches the directory each target
+          pattern names before its first wildcard, except node_modules and .git.
+          Documents that fail are reported as by build, and the watcher's own
+          writes do not start another rebuild. Runs until interrupted with
           SIGINT (Ctrl+C).
         usage:
           - embedoc watch

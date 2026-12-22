@@ -116,8 +116,11 @@ function resolveOutputPath(
   record: Record<string, unknown>
 ): string {
   return pathTemplate.replace(/\{([^}]+)\}/g, (_, key: string) => {
-    const value = record[key];
-    return value !== null && value !== undefined ? String(value) : '';
+    const value = String(record[key] ?? '');
+    if (value === '') {
+      throw new Error(`A record has no value for {${key}} of output_path "${pathTemplate}"`);
+    }
+    return value;
   });
 }
 
@@ -158,19 +161,25 @@ async function generateFile(
   generatorConfig: GeneratorConfig,
   templatesDir: string,
   config: EmbedocConfig,
+  claimed: Set<string>,
   dryRun = false
 ): Promise<GenerateResult> {
-  // Resolve output path
-  const outputPath = resolveOutputPath(generatorConfig.output_path, record);
-
   const result: GenerateResult = {
-    filePath: outputPath,
+    filePath: generatorConfig.output_path,
     success: true,
     skipped: false,
   };
 
   try {
+    // Resolve output path
+    const outputPath = resolveOutputPath(generatorConfig.output_path, record);
+    result.filePath = outputPath;
     assertInsideOutputRoot(generatorConfig.output_path, outputPath);
+
+    if (claimed.has(resolve(outputPath))) {
+      throw new Error(`Output path "${outputPath}" is the output of more than one record`);
+    }
+    claimed.add(resolve(outputPath));
 
     // Check existing file
     const exists = await fileExists(outputPath);
@@ -222,6 +231,9 @@ function selectRecords(
     if (!values.every((v) => typeof v === 'string')) {
       throw new Error(`Generator "where.${field}" must be a string or a list of strings`);
     }
+    if (records.length > 0 && records.every((record) => record[field] === undefined)) {
+      throw new Error(`Generator "where.${field}" names a field that no record has`);
+    }
     return { field, values: new Set(values) };
   });
   return records.filter((record) =>
@@ -254,6 +266,12 @@ async function pruneOutputs(
   return results;
 }
 
+interface DatasourceRunOptions {
+  dryRun?: boolean;
+  verbose?: boolean;
+  generatorName?: string;
+}
+
 /**
  * Generate files from datasource
  */
@@ -262,11 +280,21 @@ export async function generateFromDatasource(
   datasourceConfig: DatasourceConfig,
   datasource: Datasource,
   config: EmbedocConfig,
-  options: {
-    dryRun?: boolean;
-    verbose?: boolean;
-    generatorName?: string;
-  } = {}
+  options: DatasourceRunOptions = {}
+): Promise<GenerateResult[]> {
+  return runGenerators(datasourceName, datasourceConfig, datasource, config, options, new Set());
+}
+
+/**
+ * The generators of one datasource; `claimed` holds the output paths of the run.
+ */
+async function runGenerators(
+  datasourceName: string,
+  datasourceConfig: DatasourceConfig,
+  datasource: Datasource,
+  config: EmbedocConfig,
+  options: DatasourceRunOptions,
+  claimed: Set<string>
 ): Promise<GenerateResult[]> {
   const results: GenerateResult[] = [];
 
@@ -300,12 +328,14 @@ export async function generateFromDatasource(
 
     // Generate file for each selected record
     const written = new Set<string>();
+    const first = results.length;
     for (const record of selectRecords(records, generatorConfig.where)) {
       const result = await generateFile(
         record,
         generatorConfig,
         templatesDir,
         config,
+        claimed,
         options.dryRun
       );
 
@@ -323,7 +353,8 @@ export async function generateFromDatasource(
       }
     }
 
-    if (generatorConfig.prune) {
+    // After a failure, which files are stale is unknown
+    if (generatorConfig.prune && results.slice(first).every((r) => r.success)) {
       const removed = await pruneOutputs(generatorConfig.output_path, written, options.dryRun ?? false);
       results.push(...removed);
       if (options.verbose) {
@@ -349,17 +380,25 @@ export async function generateAll(
   } = {}
 ): Promise<GenerateResult[]> {
   const results: GenerateResult[] = [];
+  const claimed = new Set<string>();
 
-  if (!config.datasources) {
-    return results;
+  // A name that matches nothing fails before anything is generated
+  const { datasourceName, generatorName } = options;
+  const selected = Object.entries(config.datasources ?? {}).filter(
+    ([name]) => !datasourceName || name === datasourceName
+  );
+  if (datasourceName && selected.length === 0) {
+    throw new Error(`Unknown datasource "${datasourceName}" (not in "datasources" of the configuration)`);
+  }
+  if (
+    generatorName &&
+    !selected.some(([, ds]) => ds.generators?.some((g) => g.template === generatorName))
+  ) {
+    const where = datasourceName ? `datasource "${datasourceName}"` : 'any datasource';
+    throw new Error(`Unknown generator "${generatorName}" (no generator of ${where} has this template)`);
   }
 
-  for (const [name, dsConfig] of Object.entries(config.datasources)) {
-    // Filter by specific datasource if provided
-    if (options.datasourceName && name !== options.datasourceName) {
-      continue;
-    }
-
+  for (const [name, dsConfig] of selected) {
     // Skip if no generators
     if (!dsConfig.generators || dsConfig.generators.length === 0) {
       continue;
@@ -377,12 +416,13 @@ export async function generateAll(
       console.log(`\nProcessing datasource: ${name}`);
     }
 
-    const dsResults = await generateFromDatasource(
+    const dsResults = await runGenerators(
       name,
       dsConfig,
       datasource,
       config,
-      options
+      options,
+      claimed
     );
 
     results.push(...dsResults);

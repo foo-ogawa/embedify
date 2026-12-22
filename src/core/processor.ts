@@ -17,12 +17,13 @@ import type {
   InlineFormatParser,
 } from '../types/index.js';
 import {
-  parseMarkers,
+  scanMarkers,
   parseFrontmatter,
   getCommentStyle,
-  parseInlineDataMarkers,
+  scanInlineDataMarkers,
   isMarkdownFile,
 } from './parser.js';
+import type { StartMarker } from './parser.js';
 import { createMarkdownHelper } from '../helpers/markdown.js';
 import { buildInlineDatasources, resolveDotPath, InlineDatasource } from './inline-datasource.js';
 
@@ -77,6 +78,21 @@ function resolveVariablesWithInline(
 }
 
 /**
+ * The first start marker of `before` that `after` does not repeat, comparing
+ * line endings as LF and each occurrence once.
+ */
+function lostStartMarker(before: StartMarker[], after: StartMarker[]): StartMarker | undefined {
+  const lf = (marker: StartMarker) => marker.text.replace(/\r\n/g, '\n');
+  const remaining = after.map(lf);
+  return before.find((marker) => {
+    const at = remaining.indexOf(lf(marker));
+    if (at === -1) return true;
+    remaining.splice(at, 1);
+    return false;
+  });
+}
+
+/**
  * Process a single file
  */
 export async function processFile(
@@ -113,8 +129,20 @@ export async function processFile(
     // In Markdown, markers inside fenced code blocks are example code
     const parseOptions = { markdown: isMarkdownFile(filePath) };
 
-    // Parse inline data markers
-    const inlineDataMarkers = parseInlineDataMarkers(bodyContent, commentStyle, parseOptions);
+    // Parse inline data markers and embed markers
+    const scan = scanMarkers(bodyContent, commentStyle, parseOptions);
+    const { markers, quotedStarts, unterminated } = scan;
+    const { data: inlineDataMarkers, unterminated: unterminatedData } =
+      scanInlineDataMarkers(bodyContent, commentStyle, scan);
+    const lineOf = (index: number) =>
+      frontmatterLineOffset + bodyContent.slice(0, index).split('\n').length;
+
+    // Checked before the data is read: such a block holds text that is not its data
+    const open = [...unterminatedData, ...unterminated].sort((a, b) => a.index - b.index);
+    if (open.length > 0) {
+      const where = open.map((m) => `"${m.text}" at ${filePath}:${lineOf(m.index)}`);
+      throw new Error(`Marker without an end marker: ${where.join(', ')}`);
+    }
     
     // Adjust line numbers for frontmatter offset
     for (const marker of inlineDataMarkers) {
@@ -150,9 +178,6 @@ export async function processFile(
       mergedDatasources[name] = ds;
     }
 
-    // Parse markers
-    const markers = parseMarkers(bodyContent, commentStyle, parseOptions);
-
     if (markers.length === 0 && inlineDataMarkers.length === 0) {
       return result;
     }
@@ -164,12 +189,13 @@ export async function processFile(
     // old content and still report success.
     const unknown = markers.filter((m) => !embeds[m.templateName]);
     if (unknown.length > 0) {
-      const where = unknown.map((m) => {
-        const line = frontmatterLineOffset + bodyContent.slice(0, m.startIndex).split('\n').length;
-        return `"${m.templateName}" at ${filePath}:${line}`;
-      });
+      const where = unknown.map((m) => `"${m.templateName}" at ${filePath}:${lineOf(m.startIndex)}`);
       throw new Error(`Unknown embed ${where.join(', ')} (no renderer has this name)`);
     }
+
+    const lineEnding = config.output?.line_ending ?? 'lf';
+    // Line ending of the blocks written: CRLF when configured, otherwise the document's
+    const eol = lineEnding === 'crlf' ? '\r\n' : (/\r?\n/.exec(content)?.[0] ?? '\n');
 
     // Replace from end to start (to preserve indices)
     let processedContent = bodyContent;
@@ -207,23 +233,31 @@ export async function processFile(
       const isInline = marker.params['inline'] === 'true';
 
       // Replace content
+      const output = embedResult.content.replace(/\r?\n/g, eol);
       const newContent = isInline
-        ? marker.startMarkerLine + embedResult.content + marker.endMarkerLine
-        : marker.startMarkerLine +
-          '\n' +
-          embedResult.content +
-          '\n' +
-          marker.endMarkerLine;
+        ? marker.startMarkerLine + output + marker.endMarkerLine
+        : marker.startMarkerLine + eol + output + eol + marker.endMarkerLine;
 
       // The content is written verbatim: it must read back as this one block.
       // An end marker or an unclosed code fence in it would end the block
       // elsewhere on the next build.
-      const reread = parseMarkers(newContent, commentStyle, parseOptions);
-      if (reread.length !== 1 || reread[0]!.endIndex !== newContent.length) {
-        const line = frontmatterLineOffset + bodyContent.slice(0, marker.startIndex).split('\n').length;
+      const reread = scanMarkers(newContent, commentStyle, parseOptions);
+      const block = reread.markers[0];
+      if (reread.markers.length !== 1 || block!.endIndex !== newContent.length) {
         throw new Error(
-          `Output of embed "${marker.templateName}" at ${filePath}:${line} contains marker syntax ` +
-            `that ends its block early (an end marker or an unclosed code fence)`
+          `Output of embed "${marker.templateName}" at ${filePath}:${lineOf(marker.startIndex)} contains ` +
+            `marker syntax that ends its block early (an end marker or an unclosed code fence)`
+        );
+      }
+
+      // A start marker in the old content that the output does not repeat is
+      // likely the next block, taken in because this block's end marker is missing.
+      const lost = lostStartMarker(quotedStarts.get(marker)!, reread.quotedStarts.get(block!)!);
+      if (lost) {
+        throw new Error(
+          `Block "${marker.templateName}" at ${filePath}:${lineOf(marker.startIndex)} would remove the start ` +
+            `marker "${lost.text}" at line ${lineOf(lost.index)}: the block's end marker may be missing. ` +
+            `If that marker is only text of the block, empty the block and build again.`
         );
       }
 
@@ -238,21 +272,19 @@ export async function processFile(
     // Prepend frontmatter
     const finalContent = frontmatterRaw + processedContent;
 
+    const outputContent =
+      lineEnding === 'crlf' ? finalContent.replace(/\r?\n/g, '\r\n') : finalContent;
+
     // Check if changed
-    if (finalContent !== content) {
+    if (outputContent !== content) {
       result.changed = true;
 
       if (!dryRun) {
         // Write to file
-        const lineEnding = config.output?.line_ending ?? 'lf';
-        const outputContent =
-          lineEnding === 'crlf'
-            ? finalContent.replace(/\r?\n/g, '\r\n')
-            : finalContent;
-
         await writeFile(filePath, outputContent, {
           encoding: config.output?.encoding ?? 'utf-8',
         });
+        result.written = outputContent;
       }
     }
 
@@ -298,13 +330,15 @@ export async function build(
   // Specific files narrow the build to those of the target files that were named.
   const specific =
     options.specificFiles && options.specificFiles.length > 0
-      ? new Set(options.specificFiles.map((f) => resolve(f)))
+      ? new Map(options.specificFiles.map((f) => [resolve(f), f]))
       : null;
+  const unmatched = new Set(specific?.keys());
 
   for (const targetConfig of config.targets) {
     let files = await getTargetFiles(targetConfig);
     if (specific) {
       files = files.filter((f) => specific.has(resolve(f)));
+      for (const f of files) unmatched.delete(resolve(f));
     }
 
     // Process each file
@@ -314,7 +348,12 @@ export async function build(
       }
 
       try {
-        const content = await readFile(filePath, { encoding: 'utf-8' });
+        const bytes = await readFile(filePath);
+        const content = bytes.toString('utf-8');
+        // Writing back what other bytes decode to would replace characters
+        if (bytes.includes('@embedoc') && !Buffer.from(content, 'utf-8').equals(bytes)) {
+          throw new Error('The file is not valid UTF-8 and is not updated. Save it as UTF-8 and build again.');
+        }
         const result = await processFile(
           filePath,
           content,
@@ -347,6 +386,16 @@ export async function build(
         }
       }
     }
+  }
+
+  for (const path of unmatched) {
+    results.push({
+      filePath: specific!.get(path)!,
+      success: false,
+      markersUpdated: 0,
+      changed: false,
+      error: new Error('Not a file of any target (check the path and the pattern and exclude of targets)'),
+    });
   }
 
   const duration = Date.now() - startTime;

@@ -937,6 +937,8 @@ export interface ProcessResult {
   error?: Error;
   /** Whether changed */
   changed: boolean;
+  /** The content written to the file, when it was written */
+  written?: string;
 }
 
 /**
