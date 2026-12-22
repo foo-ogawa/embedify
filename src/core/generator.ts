@@ -106,32 +106,22 @@ async function renderTemplate(
   return template(data);
 }
 
-/** `{column_name}` in an output path; the name may hold #, -, . and so on. */
-const PLACEHOLDER = /\{([^}]+)\}/g;
-
-/** The first placeholder of an output path that a record has no value for. */
-function missingPlaceholder(
-  pathTemplate: string,
-  record: Record<string, unknown>
-): string | undefined {
-  return [...pathTemplate.matchAll(PLACEHOLDER)]
-    .map((match) => match[1]!)
-    .find((key) => String(record[key] ?? '') === '');
-}
-
 /**
  * Replace output path placeholders
  * {column_name} -> record.column_name
+ * Also supports column names with special characters (#, -, ., etc.)
  */
 function resolveOutputPath(
   pathTemplate: string,
   record: Record<string, unknown>
 ): string {
-  const missing = missingPlaceholder(pathTemplate, record);
-  if (missing !== undefined) {
-    throw new Error(`A record has no value for {${missing}} of output_path "${pathTemplate}"`);
-  }
-  return pathTemplate.replace(PLACEHOLDER, (_, key: string) => String(record[key]));
+  return pathTemplate.replace(/\{([^}]+)\}/g, (_, key: string) => {
+    const value = String(record[key] ?? '');
+    if (value === '') {
+      throw new Error(`A record has no value for {${key}} of output_path "${pathTemplate}"`);
+    }
+    return value;
+  });
 }
 
 /**
@@ -338,8 +328,8 @@ async function runGenerators(
 
     // Generate file for each selected record
     const written = new Set<string>();
-    const selected = selectRecords(records, generatorConfig.where);
-    for (const record of selected) {
+    const first = results.length;
+    for (const record of selectRecords(records, generatorConfig.where)) {
       const result = await generateFile(
         record,
         generatorConfig,
@@ -363,11 +353,8 @@ async function runGenerators(
       }
     }
 
-    // Without the path of every record, which files are stale is unknown
-    if (
-      generatorConfig.prune &&
-      selected.every((record) => missingPlaceholder(generatorConfig.output_path, record) === undefined)
-    ) {
+    // After a failure, which files are stale is unknown
+    if (generatorConfig.prune && results.slice(first).every((r) => r.success)) {
       const removed = await pruneOutputs(generatorConfig.output_path, written, options.dryRun ?? false);
       results.push(...removed);
       if (options.verbose) {

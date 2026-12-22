@@ -431,7 +431,20 @@ export function parseInlineDataMarkers(
   commentStyle: CommentStyle,
   options: MarkerParseOptions = {}
 ): ParsedInlineData[] {
+  return scanInlineDataMarkers(content, commentStyle, options).data;
+}
+
+/**
+ * {@link parseInlineDataMarkers}, with the start markers whose block has no end
+ * marker: none follows, or another block starts before it (data blocks do not nest).
+ */
+export function scanInlineDataMarkers(
+  content: string,
+  commentStyle: CommentStyle,
+  options: MarkerParseOptions = {}
+): { data: ParsedInlineData[]; unterminated: StartMarker[] } {
   const results: ParsedInlineData[] = [];
+  const unterminated: StartMarker[] = [];
   const { start, end } = commentStyle;
   const inCode = insideRanges(options.markdown ? markdownCodeRanges(content) : []);
   const inBlock = insideRanges(
@@ -486,6 +499,11 @@ export function parseInlineDataMarkers(
     const endFound = findOutside(endPattern, content, afterStart, skip);
     const endMatch = endFound && { index: endFound.index - afterStart, 0: endFound[0] };
 
+    const nextStart = findOutside(startPattern, content, afterStart, skip);
+    if (!endFound || (nextStart && nextStart.index < endFound.index)) {
+      unterminated.push({ index: startIndex, text: startMarkerLine });
+    }
+
     if (endMatch) {
       const attrs = parseAttributes(attrString);
       const format = (attrs['format'] ?? 'yaml') as ParsedInlineData['format'];
@@ -504,7 +522,7 @@ export function parseInlineDataMarkers(
     }
   }
 
-  return results;
+  return { data: results, unterminated };
 }
 
 /**

@@ -363,8 +363,8 @@ github:
 
 In Markdown files (`.md`, `.markdown`, `.mdx`), markers inside fenced code blocks (```` ``` ```` or `~~~`) or inline code are example code, not markers: they are left as they are. This applies to `@embedoc-data` markers too. Inline code is read line by line: a run of backticks and the next run of the same length on the same line (in a table row, in the same cell).
 
-- **Every start marker needs an end marker.** One without it, outside code and outside other blocks, fails the file.
-- **Blocks do not nest.** A start marker inside a block is part of its content, such as generated text that quotes the syntax. A rebuild must produce it again at least as often: if the new output drops it, the file fails, because the block's end marker may be missing and the quoted marker may be the next block. If it is only text, empty the block and build again. Quotes in inline code or code fences are not counted.
+- **Every start marker needs an end marker.** One without it, outside code and outside other blocks, fails the file. This applies to `@embedoc-data` markers too: a data block holds hand-written content, so another data start marker before its end marker also means the end marker is missing.
+- **Embed blocks do not nest.** A start marker inside a block is part of its content, such as generated text that quotes the syntax. A rebuild must produce it again at least as often: if the new output drops it, the file fails, because the block's end marker may be missing and the quoted marker may be the next block. If it is only text, empty the block and build again. Quotes in inline code or code fences are not counted.
 - **Attributes** are written `name="value"` or `name='value'`. A value ends at the quote that opened it, so it may contain the other quote. Anything else (no quotes, spaces around `=`, an unclosed quote) fails the file.
 - In the line comment formats (`line`, `hash`, `sql`), a start marker and its attributes are one line.
 
@@ -1036,11 +1036,12 @@ records whose every listed field equals (as a string) one of its values.
 `prune: true` deletes the files that match `output_path` (with each `{placeholder}` read as `*`)
 and that the generator did not write in this run, such as pages of records that are gone. Use it
 only for a directory that holds nothing but this generator's files. `generate --dry-run` lists
-them without deleting.
+them without deleting. A generator prunes only when none of its files failed (a skipped file is not
+a failure).
 
 These fail the generation:
 
-- a record whose value for a placeholder is missing, `null` or empty; its generator then prunes nothing
+- a record whose value for a placeholder is missing, `null` or empty
 - a second record, or a second generator, with the same output path in one run; it is not written
 - a `where` field that none of the records has
 - `--datasource` or `--generator` naming nothing in the configuration; nothing is generated

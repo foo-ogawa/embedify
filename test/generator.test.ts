@@ -129,6 +129,19 @@ describe('generator input that cannot be honoured', () => {
     });
   }
 
+  it('prunes nothing when a record of the generator fails', async () => {
+    const results = await generate([{ id: 'a' }, { id: 'a' }], [page({ prune: true })]);
+    expect(results.map((r) => r.success)).toEqual([true, false]);
+    expect(await exists(join(dir, 'out/kept.md'))).toBe(true);
+  });
+
+  it('prunes when its records are written or skipped', async () => {
+    await writeFile(join(dir, 'out/a.md'), 'old\n');
+    const results = await generate([{ id: 'a' }], [page({ prune: true, overwrite: false })]);
+    expect(results.map((r) => [r.skipped, r.removed ?? false])).toEqual([[true, false], [false, true]]);
+    expect(await exists(join(dir, 'out/kept.md'))).toBe(false);
+  });
+
   it('rejects a where column that no record has, and prunes nothing', async () => {
     await expect(
       generate([{ id: 'a' }], [page({ prune: true, where: { hasPag: 'true' } })])

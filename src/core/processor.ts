@@ -20,7 +20,7 @@ import {
   scanMarkers,
   parseFrontmatter,
   getCommentStyle,
-  parseInlineDataMarkers,
+  scanInlineDataMarkers,
   isMarkdownFile,
 } from './parser.js';
 import type { StartMarker } from './parser.js';
@@ -129,8 +129,19 @@ export async function processFile(
     // In Markdown, markers inside fenced code blocks are example code
     const parseOptions = { markdown: isMarkdownFile(filePath) };
 
-    // Parse inline data markers
-    const inlineDataMarkers = parseInlineDataMarkers(bodyContent, commentStyle, parseOptions);
+    // Parse inline data markers and embed markers
+    const { data: inlineDataMarkers, unterminated: unterminatedData } =
+      scanInlineDataMarkers(bodyContent, commentStyle, parseOptions);
+    const { markers, quotedStarts, unterminated } = scanMarkers(bodyContent, commentStyle, parseOptions);
+    const lineOf = (index: number) =>
+      frontmatterLineOffset + bodyContent.slice(0, index).split('\n').length;
+
+    // Checked before the data is read: such a block holds text that is not its data
+    const open = [...unterminatedData, ...unterminated].sort((a, b) => a.index - b.index);
+    if (open.length > 0) {
+      const where = open.map((m) => `"${m.text}" at ${filePath}:${lineOf(m.index)}`);
+      throw new Error(`Marker without an end marker: ${where.join(', ')}`);
+    }
     
     // Adjust line numbers for frontmatter offset
     for (const marker of inlineDataMarkers) {
@@ -164,16 +175,6 @@ export async function processFile(
         }
       }
       mergedDatasources[name] = ds;
-    }
-
-    // Parse markers
-    const { markers, quotedStarts, unterminated } = scanMarkers(bodyContent, commentStyle, parseOptions);
-    const lineOf = (index: number) =>
-      frontmatterLineOffset + bodyContent.slice(0, index).split('\n').length;
-
-    if (unterminated.length > 0) {
-      const where = unterminated.map((m) => `"${m.text}" at ${filePath}:${lineOf(m.index)}`);
-      throw new Error(`Marker without an end marker: ${where.join(', ')}`);
     }
 
     if (markers.length === 0 && inlineDataMarkers.length === 0) {

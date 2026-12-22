@@ -263,3 +263,38 @@ describe('a marker in a line comment style', () => {
     expect(data?.content).toBe('\nkey: "a"\n');
   });
 });
+
+describe('a data marker without an end marker', () => {
+  const data = (name: string) => `<!--@embedoc-data:${name}-->`;
+  const DATA_END = '<!--@embedoc-data:end-->';
+  const use = `<!--@embedoc:hello name="\${cfg.name}"-->\nold\n${END}\n`;
+
+  it('fails the file, which is not written', async () => {
+    const text = `---\ntitle: A\n---\n\n${data('cfg')}\nname: x\n\n${use}`;
+    const { result, written } = await run(text);
+    expect(result.success).toBe(false);
+    expect(result.error?.message).toContain(`"${data('cfg')}" at ${join(dir, 'doc.md')}:5`);
+    expect(written).toBe(text);
+  });
+
+  it('does not take the end marker of a later data block', async () => {
+    const text = `${data('cfg')}\nname: x\n\n${data('other')}\nk: v\n${DATA_END}\n\n${use}`;
+    const { result, written } = await run(text);
+    expect(result.success).toBe(false);
+    expect(result.error?.message).toContain(`Marker without an end marker: "${data('cfg')}" at ${join(dir, 'doc.md')}:1`);
+    expect(result.error?.message).not.toContain(data('other'));
+    expect(written).toBe(text);
+  });
+
+  it('is accepted in a code fence, in inline code and inside an embed block', async () => {
+    const text = [
+      '```', data('a'), '```',
+      `\`${data('b')}\``,
+      data('cfg'), 'name: x', `note: "\`${data('c')}\`"`, DATA_END,
+      '<!--@embedoc:keep-->', data('d'), END,
+      use,
+    ].join('\n');
+    const { result } = await run(text);
+    expect(result.error).toBeUndefined();
+  });
+});
