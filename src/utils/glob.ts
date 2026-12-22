@@ -59,6 +59,20 @@ export function globFiles(pattern: string, options: GlobOptions = {}): string[] 
 
   return [...found].sort();
 }
+
+/**
+ * The literal part of `pattern` before its first wildcard, for each brace
+ * alternative: the file or directory under which its matches are.
+ */
+export function globBases(pattern: string): string[] {
+  const bases = expandBraces(pattern).map((expanded) => {
+    const { root, segments } = splitPattern(expanded);
+    const magic = segments.findIndex(s => MAGIC.test(s));
+    return root + segments.slice(0, magic === -1 ? segments.length : magic).join('/') || '.';
+  });
+  return [...new Set(bases)];
+}
+
 // ---------------------------------------------------------------------------
 // Pattern parsing
 // ---------------------------------------------------------------------------

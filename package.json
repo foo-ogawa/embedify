@@ -1,6 +1,6 @@
 {
   "name": "embedoc",
-  "version": "0.14.18",
+  "version": "0.14.19",
   "description": "In-place document generator that auto-updates marker blocks while preserving manual edits. Supports multiple datasources (SQLite, CSV, JSON, YAML, glob), programmable TypeScript embeds, and incremental builds with dependency tracking.",
   "type": "module",
   "workspaces": [

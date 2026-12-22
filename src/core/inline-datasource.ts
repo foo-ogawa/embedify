@@ -4,6 +4,7 @@
  */
 
 import yaml from 'js-yaml';
+import { parse } from 'csv-parse/sync';
 import path from 'node:path';
 import type { Datasource, QueryResult, InlineFormatParser } from '../types/index.js';
 
@@ -257,30 +258,29 @@ export function parseInlineContent(
 }
 
 /**
- * Parse CSV content
+ * Parse CSV content. A row may have fewer or more values than the header; a
+ * missing value is ''.
  */
 function parseCSV(content: string): QueryResult {
-  const lines = content.split('\n').filter((line) => line.trim().length > 0);
-  if (lines.length === 0) return [];
+  const [headers, ...records] = parse(content, {
+    record_delimiter: ['\r\n', '\n'],
+    relax_column_count: true,
+    relax_quotes: true,
+    skip_empty_lines: true,
+    trim: true,
+  }) as string[][];
+  if (!headers) return [];
 
-  const headerLine = lines[0];
-  if (!headerLine) return [];
-  
-  const headers = headerLine.split(',').map((h) => h.trim());
-  const rows: QueryResult = [];
+  return records.map((values) =>
+    Object.fromEntries(headers.map((header, idx) => [header, values[idx] ?? '']))
+  );
+}
 
-  for (let i = 1; i < lines.length; i++) {
-    const line = lines[i];
-    if (!line) continue;
-    const values = line.split(',').map((v) => v.trim());
-    const row: Record<string, unknown> = {};
-    headers.forEach((header, idx) => {
-      row[header] = values[idx] ?? '';
-    });
-    rows.push(row);
-  }
-
-  return rows;
+/**
+ * Cells of a table line: split at each `|` that is not escaped as `\|`.
+ */
+function tableCells(line: string): string[] {
+  return line.split(/(?<!\\)\|/).map((cell) => cell.trim().replace(/\\\|/g, '|'));
 }
 
 /**
@@ -298,10 +298,7 @@ function parseMarkdownTable(content: string): QueryResult {
   const headerLine = lines[0];
   if (!headerLine) return [];
   
-  const headers = headerLine
-    .split('|')
-    .map((h) => h.trim())
-    .filter((h) => h.length > 0);
+  const headers = tableCells(headerLine).filter((h) => h.length > 0);
 
   // Parse rows
   const rows: QueryResult = [];
@@ -309,7 +306,7 @@ function parseMarkdownTable(content: string): QueryResult {
     const line = lines[i];
     if (!line) continue;
     
-    const allValues = line.split('|').map((v) => v.trim());
+    const allValues = tableCells(line);
     
     // Filter empty first/last from pipe-delimited
     const cleanValues = line.startsWith('|') 

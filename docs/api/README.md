@@ -9,7 +9,7 @@ Everything below is generated from [`src/embed-api.ts`](../../src/embed-api.ts) 
 
 ### InlineDatasource
 
-Defined in: [core/inline-datasource.ts:345](https://github.com/foo-ogawa/embedoc/blob/main/src/core/inline-datasource.ts#L345)
+Defined in: [core/inline-datasource.ts:342](https://github.com/foo-ogawa/embedoc/blob/main/src/core/inline-datasource.ts#L342)
 
 Datasource for document-local data defined with `@embedoc-data` markers.
 
@@ -24,12 +24,12 @@ and can read where each property was defined with [`InlineDatasource.getMeta`](#
 
 | Property | Type | Description | Defined in |
 | ------ | ------ | ------ | ------ |
-| <a id="type"></a> `type` (readonly) | `"inline"` |  | [core/inline-datasource.ts:346](https://github.com/foo-ogawa/embedoc/blob/main/src/core/inline-datasource.ts#L346) |
-| <a id="format"></a> `format` (readonly) | `string` |  | [core/inline-datasource.ts:347](https://github.com/foo-ogawa/embedoc/blob/main/src/core/inline-datasource.ts#L347) |
-| <a id="documentpath"></a> `documentPath` (readonly) | `string` |  | [core/inline-datasource.ts:348](https://github.com/foo-ogawa/embedoc/blob/main/src/core/inline-datasource.ts#L348) |
-| <a id="startline"></a> `startLine` (readonly) | `number` |  | [core/inline-datasource.ts:349](https://github.com/foo-ogawa/embedoc/blob/main/src/core/inline-datasource.ts#L349) |
-| <a id="endline"></a> `endLine` (readonly) | `number` |  | [core/inline-datasource.ts:350](https://github.com/foo-ogawa/embedoc/blob/main/src/core/inline-datasource.ts#L350) |
-| <a id="bytesize"></a> `byteSize` (readonly) | `number` |  | [core/inline-datasource.ts:351](https://github.com/foo-ogawa/embedoc/blob/main/src/core/inline-datasource.ts#L351) |
+| <a id="type"></a> `type` (readonly) | `"inline"` |  | [core/inline-datasource.ts:343](https://github.com/foo-ogawa/embedoc/blob/main/src/core/inline-datasource.ts#L343) |
+| <a id="format"></a> `format` (readonly) | `string` |  | [core/inline-datasource.ts:344](https://github.com/foo-ogawa/embedoc/blob/main/src/core/inline-datasource.ts#L344) |
+| <a id="documentpath"></a> `documentPath` (readonly) | `string` |  | [core/inline-datasource.ts:345](https://github.com/foo-ogawa/embedoc/blob/main/src/core/inline-datasource.ts#L345) |
+| <a id="startline"></a> `startLine` (readonly) | `number` |  | [core/inline-datasource.ts:346](https://github.com/foo-ogawa/embedoc/blob/main/src/core/inline-datasource.ts#L346) |
+| <a id="endline"></a> `endLine` (readonly) | `number` |  | [core/inline-datasource.ts:347](https://github.com/foo-ogawa/embedoc/blob/main/src/core/inline-datasource.ts#L347) |
+| <a id="bytesize"></a> `byteSize` (readonly) | `number` |  | [core/inline-datasource.ts:348](https://github.com/foo-ogawa/embedoc/blob/main/src/core/inline-datasource.ts#L348) |
 
 #### Methods
 
@@ -39,7 +39,7 @@ and can read where each property was defined with [`InlineDatasource.getMeta`](#
 query(_sql: string, _params?: unknown[]): Promise<QueryResult>;
 ```
 
-Defined in: [core/inline-datasource.ts:392](https://github.com/foo-ogawa/embedoc/blob/main/src/core/inline-datasource.ts#L392)
+Defined in: [core/inline-datasource.ts:389](https://github.com/foo-ogawa/embedoc/blob/main/src/core/inline-datasource.ts#L389)
 
 Query is not fully supported for inline datasources
 Returns all data or filters by simple conditions
@@ -63,7 +63,7 @@ Returns all data or filters by simple conditions
 getAll(): Promise<QueryResult>;
 ```
 
-Defined in: [core/inline-datasource.ts:404](https://github.com/foo-ogawa/embedoc/blob/main/src/core/inline-datasource.ts#L404)
+Defined in: [core/inline-datasource.ts:401](https://github.com/foo-ogawa/embedoc/blob/main/src/core/inline-datasource.ts#L401)
 
 Get all data - returns array for Datasource interface compatibility
 
@@ -79,7 +79,7 @@ Get all data - returns array for Datasource interface compatibility
 getRawData(): unknown;
 ```
 
-Defined in: [core/inline-datasource.ts:415](https://github.com/foo-ogawa/embedoc/blob/main/src/core/inline-datasource.ts#L415)
+Defined in: [core/inline-datasource.ts:412](https://github.com/foo-ogawa/embedoc/blob/main/src/core/inline-datasource.ts#L412)
 
 Get raw data (object or array)
 
@@ -95,7 +95,7 @@ Get raw data (object or array)
 get(dotPath: string): Promise<unknown>;
 ```
 
-Defined in: [core/inline-datasource.ts:422](https://github.com/foo-ogawa/embedoc/blob/main/src/core/inline-datasource.ts#L422)
+Defined in: [core/inline-datasource.ts:419](https://github.com/foo-ogawa/embedoc/blob/main/src/core/inline-datasource.ts#L419)
 
 Get value at dot-path
 
@@ -117,7 +117,7 @@ Get value at dot-path
 isObjectType(): boolean;
 ```
 
-Defined in: [core/inline-datasource.ts:429](https://github.com/foo-ogawa/embedoc/blob/main/src/core/inline-datasource.ts#L429)
+Defined in: [core/inline-datasource.ts:426](https://github.com/foo-ogawa/embedoc/blob/main/src/core/inline-datasource.ts#L426)
 
 Check if datasource is object type (vs array)
 
@@ -133,7 +133,7 @@ Check if datasource is object type (vs array)
 close(): Promise<void>;
 ```
 
-Defined in: [core/inline-datasource.ts:436](https://github.com/foo-ogawa/embedoc/blob/main/src/core/inline-datasource.ts#L436)
+Defined in: [core/inline-datasource.ts:433](https://github.com/foo-ogawa/embedoc/blob/main/src/core/inline-datasource.ts#L433)
 
 Close (no-op for inline)
 
@@ -149,7 +149,7 @@ Close (no-op for inline)
 getMeta(propertyPath?: string, targetDocPath?: string): InlineDefinitionLocation | null;
 ```
 
-Defined in: [core/inline-datasource.ts:457](https://github.com/foo-ogawa/embedoc/blob/main/src/core/inline-datasource.ts#L457)
+Defined in: [core/inline-datasource.ts:454](https://github.com/foo-ogawa/embedoc/blob/main/src/core/inline-datasource.ts#L454)
 
 Get location metadata for a specific property definition
 
@@ -174,7 +174,7 @@ Location metadata or null if not found
 getAllMeta(targetDocPath?: string): InlineDefinitionLocation[];
 ```
 
-Defined in: [core/inline-datasource.ts:469](https://github.com/foo-ogawa/embedoc/blob/main/src/core/inline-datasource.ts#L469)
+Defined in: [core/inline-datasource.ts:466](https://github.com/foo-ogawa/embedoc/blob/main/src/core/inline-datasource.ts#L466)
 
 Get all definition locations with relative paths calculated
 
@@ -194,7 +194,7 @@ Array of all definition locations (sorted by propertyPath)
 
 ### InlineDefinitionLocation
 
-Defined in: [core/inline-datasource.ts:31](https://github.com/foo-ogawa/embedoc/blob/main/src/core/inline-datasource.ts#L31)
+Defined in: [core/inline-datasource.ts:32](https://github.com/foo-ogawa/embedoc/blob/main/src/core/inline-datasource.ts#L32)
 
 Location metadata for an inline definition
 
@@ -202,14 +202,14 @@ Location metadata for an inline definition
 
 | Property | Type | Description | Defined in |
 | ------ | ------ | ------ | ------ |
-| <a id="propertypath"></a> `propertyPath` | `string` | Property path ('' for root definition) | [core/inline-datasource.ts:33](https://github.com/foo-ogawa/embedoc/blob/main/src/core/inline-datasource.ts#L33) |
-| <a id="absolutepath"></a> `absolutePath` | `string` | Absolute file path | [core/inline-datasource.ts:35](https://github.com/foo-ogawa/embedoc/blob/main/src/core/inline-datasource.ts#L35) |
-| <a id="relativepath"></a> `relativePath` | `string` | Relative path from target document (calculated on access) | [core/inline-datasource.ts:37](https://github.com/foo-ogawa/embedoc/blob/main/src/core/inline-datasource.ts#L37) |
-| <a id="startline"></a> `startLine` | `number` | Marker start line (1-indexed) | [core/inline-datasource.ts:39](https://github.com/foo-ogawa/embedoc/blob/main/src/core/inline-datasource.ts#L39) |
-| <a id="endline"></a> `endLine` | `number` | Marker end line | [core/inline-datasource.ts:41](https://github.com/foo-ogawa/embedoc/blob/main/src/core/inline-datasource.ts#L41) |
-| <a id="contentstartline"></a> `contentStartLine` | `number` | Content start line (excluding marker) | [core/inline-datasource.ts:43](https://github.com/foo-ogawa/embedoc/blob/main/src/core/inline-datasource.ts#L43) |
-| <a id="contentendline"></a> `contentEndLine` | `number` | Content end line (excluding marker) | [core/inline-datasource.ts:45](https://github.com/foo-ogawa/embedoc/blob/main/src/core/inline-datasource.ts#L45) |
-| <a id="format"></a> `format` | `string` | Data format | [core/inline-datasource.ts:47](https://github.com/foo-ogawa/embedoc/blob/main/src/core/inline-datasource.ts#L47) |
+| <a id="propertypath"></a> `propertyPath` | `string` | Property path ('' for root definition) | [core/inline-datasource.ts:34](https://github.com/foo-ogawa/embedoc/blob/main/src/core/inline-datasource.ts#L34) |
+| <a id="absolutepath"></a> `absolutePath` | `string` | Absolute file path | [core/inline-datasource.ts:36](https://github.com/foo-ogawa/embedoc/blob/main/src/core/inline-datasource.ts#L36) |
+| <a id="relativepath"></a> `relativePath` | `string` | Relative path from target document (calculated on access) | [core/inline-datasource.ts:38](https://github.com/foo-ogawa/embedoc/blob/main/src/core/inline-datasource.ts#L38) |
+| <a id="startline"></a> `startLine` | `number` | Marker start line (1-indexed) | [core/inline-datasource.ts:40](https://github.com/foo-ogawa/embedoc/blob/main/src/core/inline-datasource.ts#L40) |
+| <a id="endline"></a> `endLine` | `number` | Marker end line | [core/inline-datasource.ts:42](https://github.com/foo-ogawa/embedoc/blob/main/src/core/inline-datasource.ts#L42) |
+| <a id="contentstartline"></a> `contentStartLine` | `number` | Content start line (excluding marker) | [core/inline-datasource.ts:44](https://github.com/foo-ogawa/embedoc/blob/main/src/core/inline-datasource.ts#L44) |
+| <a id="contentendline"></a> `contentEndLine` | `number` | Content end line (excluding marker) | [core/inline-datasource.ts:46](https://github.com/foo-ogawa/embedoc/blob/main/src/core/inline-datasource.ts#L46) |
+| <a id="format"></a> `format` | `string` | Data format | [core/inline-datasource.ts:48](https://github.com/foo-ogawa/embedoc/blob/main/src/core/inline-datasource.ts#L48) |
 
 ***
 

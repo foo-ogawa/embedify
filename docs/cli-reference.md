@@ -2,7 +2,7 @@
 
 In-place document generator that auto-updates marker blocks in documents and source code while preserving manually edited sections. Supports multiple datasources (SQLite, CSV, JSON, YAML, glob, TypeScript API), programmable TypeScript renderers, Handlebars file generation, and incremental builds with dependency tracking.
 
-**Version:** 0.14.18
+**Version:** 0.14.19
 
 ## Table of Contents
 
@@ -80,7 +80,7 @@ x-agent:
 
 Build documents by replacing markers with rendered content.
 
-Loads configuration, initializes datasources, loads TypeScript renderers, and processes all target files (or specific files if provided). Each @embedoc marker block is re-rendered and the content between start/end markers is replaced in-place.
+Loads configuration, initializes datasources, loads TypeScript renderers, and processes all target files (or specific files if provided). Each @embedoc marker block is re-rendered and the content between start/end markers is replaced in-place. In Markdown, markers in code fences and inline code are left alone. Nothing is written to a file that fails.
 
 **Usage:**
 
@@ -117,7 +117,7 @@ embedoc build --dry-run --verbose
 
 - **stdout:** format=`text`
 
-**Exit 1:** Build failed (config not found, renderers or custom datasources that cannot be loaded, datasource error, a marker whose embed no renderer provides, or another marker processing error).
+**Exit 1:** Build failed (config not found, renderers or custom datasources that cannot be loaded, datasource error, a marker whose embed no renderer provides, a start marker without an end marker, a block that would lose a start marker it quotes, an unreadable marker attribute, a file with markers that is not UTF-8, a named file that no target covers, or another marker processing error).
 
 - **stderr:** format=`text`
 
@@ -176,7 +176,7 @@ embedoc generate --all --dry-run --verbose
 
 - **stdout:** format=`text`
 
-**Exit 1:** Generation failed (missing --datasource/--all, config not found, datasource error, or template error).
+**Exit 1:** Generation failed (missing --datasource/--all, config not found, a --datasource or --generator that is not configured, datasource error, template error, a record without a value for an output_path placeholder, two records with the same output path, or a where field that no record has).
 
 - **stderr:** format=`text`
 
@@ -202,7 +202,7 @@ x-agent:
 
 Watch files and rebuild on changes with dependency tracking.
 
-Monitors target files, renderers, and datasource files for changes. When a change is detected, rebuilds only affected documents using the dependency graph. Renderer changes trigger a full renderer reload and dependency graph rebuild. Runs until interrupted with SIGINT (Ctrl+C).
+Monitors target files, renderers, and datasource files for changes. When a change is detected, rebuilds only affected documents using the dependency graph. Renderer changes trigger a full renderer reload and dependency graph rebuild. Watches the directory each target pattern names before its first wildcard, except node_modules and .git. Documents that fail are reported as by build, and the watcher's own writes do not start another rebuild. Runs until interrupted with SIGINT (Ctrl+C).
 
 **Usage:**
 

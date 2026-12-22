@@ -76,7 +76,8 @@ describe('outside the markers, a build changes nothing (#43)', () => {
       const { result, written } = await build('doc.md', text);
       expect(result.success).toBe(true);
       expect(result.markersUpdated).toBe(1);
-      expect(written).toContain('<!--@embedoc:hello-->\nhello\n<!--@embedoc:end-->');
+      const eol = text.includes('\r\n') ? '\r\n' : '\n';
+      expect(written).toContain(['<!--@embedoc:hello-->', 'hello', '<!--@embedoc:end-->'].join(eol));
       expect(outsideMarkers(written)).toBe(outsideMarkers(text));
     });
   }
@@ -172,5 +173,43 @@ describe('renderers in CommonJS and ES module projects', () => {
     expect(output).not.toContain('Error in');
     expect(code).toBe(0);
     expect(await readFile(join(dir, 'doc.md'), 'utf-8')).toBe('<!--@embedoc:hello-->\nhello\n<!--@embedoc:end-->\n');
+  }, 60_000);
+});
+
+describe('a command that names what does not exist fails', () => {
+  async function generatorProject(): Promise<void> {
+    await project(goodRenderers, doc);
+    await mkdir(join(dir, '.embedoc', 'templates'), { recursive: true });
+    await writeFile(join(dir, '.embedoc', 'templates', 't.hbs'), '{{id}}\n');
+    await writeFile(join(dir, 'ids.csv'), 'id\na\n');
+    await writeFile(
+      join(dir, 'embedoc.config.yaml'),
+      'version: "1.0"\ntargets:\n  - pattern: "./*.md"\n    comment_style: html\n' +
+        'datasources:\n  ids:\n    type: csv\n    path: ./ids.csv\n' +
+        '    generators:\n      - output_path: "./out/{id}.txt"\n        template: t.hbs\n'
+    );
+  }
+
+  it('build exits 1 for a file that does not exist or that no target covers, and builds the others', async () => {
+    await project(goodRenderers, doc);
+    await writeFile(join(dir, 'note.txt'), doc);
+    for (const name of ['missing.md', 'note.txt']) {
+      await writeFile(join(dir, 'doc.md'), doc);
+      const { code, output } = await cli(['build', name, 'doc.md'], dir);
+      expect(code).toBe(1);
+      expect(output).toContain(`Error in ${name}`);
+      expect(await readFile(join(dir, 'doc.md'), 'utf-8')).toContain('hello\n<!--@embedoc:end-->');
+    }
+  }, 60_000);
+
+  it('generate exits 1 for an unknown datasource or generator, and writes nothing', async () => {
+    await generatorProject();
+    for (const args of [['--datasource', 'nope'], ['--all', '--generator', 'nope.hbs']]) {
+      const { code, output } = await cli(['generate', ...args], dir);
+      expect(code).toBe(1);
+      expect(output).toContain('nope');
+    }
+    await expect(readFile(join(dir, 'out/a.txt'))).rejects.toThrow();
+    expect((await cli(['generate', '--datasource', 'ids', '--generator', 't.hbs'], dir)).code).toBe(0);
   }, 60_000);
 });
