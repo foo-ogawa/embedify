@@ -130,9 +130,10 @@ export async function processFile(
     const parseOptions = { markdown: isMarkdownFile(filePath) };
 
     // Parse inline data markers and embed markers
+    const scan = scanMarkers(bodyContent, commentStyle, parseOptions);
+    const { markers, quotedStarts, unterminated } = scan;
     const { data: inlineDataMarkers, unterminated: unterminatedData } =
-      scanInlineDataMarkers(bodyContent, commentStyle, parseOptions);
-    const { markers, quotedStarts, unterminated } = scanMarkers(bodyContent, commentStyle, parseOptions);
+      scanInlineDataMarkers(bodyContent, commentStyle, scan);
     const lineOf = (index: number) =>
       frontmatterLineOffset + bodyContent.slice(0, index).split('\n').length;
 

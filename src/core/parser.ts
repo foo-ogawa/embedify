@@ -188,21 +188,24 @@ function codeSpanRanges(line: string): [number, number][] {
 }
 
 /**
- * Ranges of the code of Markdown content, where marker syntax is example text:
- * fenced code blocks and inline code spans.
+ * Test for "index is in the code of Markdown content", where marker syntax is
+ * example text: a fenced code block or an inline code span. Spans are read
+ * only for the lines that are asked about.
  */
-function markdownCodeRanges(content: string): [number, number][] {
-  const fences = codeFenceRanges(content);
-  const inFence = insideRanges(fences);
-  const spans: [number, number][] = [];
-  let offset = 0;
-  for (const line of content.split('\n')) {
-    if (!inFence(offset)) {
-      for (const [from, to] of codeSpanRanges(line)) spans.push([offset + from, offset + to]);
+function markdownCode(content: string): (index: number) => boolean {
+  const inFence = insideRanges(codeFenceRanges(content));
+  const lines = new Map<number, (column: number) => boolean>();
+  return (index) => {
+    if (inFence(index)) return true;
+    const start = content.lastIndexOf('\n', index - 1) + 1;
+    let inSpan = lines.get(start);
+    if (!inSpan) {
+      const end = content.indexOf('\n', index);
+      inSpan = insideRanges(codeSpanRanges(content.slice(start, end === -1 ? content.length : end)));
+      lines.set(start, inSpan);
     }
-    offset += line.length + 1;
-  }
-  return [...fences, ...spans];
+    return inSpan(index - start);
+  };
 }
 
 /**
@@ -245,6 +248,8 @@ export interface MarkerScan {
   quotedStarts: Map<ParsedMarker, StartMarker[]>;
   /** Start markers outside code and blocks that no end marker follows. */
   unterminated: StartMarker[];
+  /** Whether an index of the content is in Markdown code. */
+  inCode: (index: number) => boolean;
 }
 
 /**
@@ -270,7 +275,7 @@ export function scanMarkers(
   const quotedStarts = new Map<ParsedMarker, StartMarker[]>();
   const unterminated: StartMarker[] = [];
   const { start, end } = commentStyle;
-  const inCode = insideRanges(options.markdown ? markdownCodeRanges(content) : []);
+  const inCode = options.markdown ? markdownCode(content) : () => false;
 
   const startEscaped = escapeRegExp(start);
   const endEscaped = end ? escapeRegExp(end) : '';
@@ -361,7 +366,7 @@ export function scanMarkers(
     }
   }
 
-  return { markers, quotedStarts, unterminated };
+  return { markers, quotedStarts, unterminated, inCode };
 }
 
 /**
@@ -431,25 +436,24 @@ export function parseInlineDataMarkers(
   commentStyle: CommentStyle,
   options: MarkerParseOptions = {}
 ): ParsedInlineData[] {
-  return scanInlineDataMarkers(content, commentStyle, options).data;
+  return scanInlineDataMarkers(content, commentStyle, scanMarkers(content, commentStyle, options)).data;
 }
 
 /**
  * {@link parseInlineDataMarkers}, with the start markers whose block has no end
  * marker: none follows, or another block starts before it (data blocks do not nest).
+ *
+ * @param scan - {@link scanMarkers} of the same content
  */
 export function scanInlineDataMarkers(
   content: string,
   commentStyle: CommentStyle,
-  options: MarkerParseOptions = {}
+  { markers, inCode }: MarkerScan
 ): { data: ParsedInlineData[]; unterminated: StartMarker[] } {
   const results: ParsedInlineData[] = [];
   const unterminated: StartMarker[] = [];
   const { start, end } = commentStyle;
-  const inCode = insideRanges(options.markdown ? markdownCodeRanges(content) : []);
-  const inBlock = insideRanges(
-    parseMarkers(content, commentStyle, options).map((m): [number, number] => [m.startIndex, m.endIndex])
-  );
+  const inBlock = insideRanges(markers.map((m): [number, number] => [m.startIndex, m.endIndex]));
   const skip = (index: number): boolean => inCode(index) || inBlock(index);
 
   const startEscaped = escapeRegExp(start);
