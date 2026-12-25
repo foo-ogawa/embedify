@@ -51,7 +51,7 @@ describe('python datasource', () => {
       writeFile(join(dir, '__init__.py'), `def a(): pass\ndef b(): pass\ndef c(): pass\n__all__ = ["a"]\n${tail}\n`);
     const read = async () => (await createDatasource({ type: 'python', package_dir: dir })).getAll();
     try {
-      await init('__all__.extend(["b"])\n__all__.append("c")');
+      await init('__all__.extend(["b"])\n__all__.append("c")\n__all__.sort()\n__all__.reverse()');
       expect((await read()).map((r) => r['name'])).toEqual(['a', 'b', 'c']);
       for (const tail of ['__all__.extend(other.__all__)', '__all__.remove("a")']) {
         await init(tail);

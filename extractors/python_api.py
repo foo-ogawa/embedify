@@ -104,7 +104,7 @@ def all_names(module):
                     value = call.args[0]
                 elif func.attr == "append" and len(call.args) == 1:
                     value = ast.List(elts=call.args)
-                else:
+                elif func.attr not in ("sort", "reverse"):  # the order of the names does not change them
                     fail(f"{module.path}:{node.lineno}: cannot read {ast.unparse(node)}")
         if value is not None:
             try:
