@@ -42,6 +42,106 @@
             "line": 6
         },
         {
+            "name": "Node",
+            "kind": "class",
+            "doc": "",
+            "extends": [],
+            "implements": [],
+            "abstract": false,
+            "members": [
+                {
+                    "name": "next",
+                    "kind": "property",
+                    "static": false,
+                    "readonly": false,
+                    "protected": false,
+                    "type": "?self",
+                    "doc": "",
+                    "file": "test/fixtures/lang-api/php/src/Node.php",
+                    "line": 5
+                },
+                {
+                    "name": "link",
+                    "kind": "method",
+                    "static": false,
+                    "protected": false,
+                    "abstract": false,
+                    "doc": "",
+                    "signatures": [
+                        {
+                            "code": "public function link(?self $other = null, Node $by = Shop\\Node): static",
+                            "doc": "",
+                            "parameters": [
+                                {
+                                    "name": "other",
+                                    "type": "?self",
+                                    "optional": true,
+                                    "rest": false,
+                                    "defaultValue": "null"
+                                },
+                                {
+                                    "name": "by",
+                                    "type": "Node",
+                                    "optional": true,
+                                    "rest": false,
+                                    "defaultValue": "Shop\\Node"
+                                }
+                            ],
+                            "returns": "static",
+                            "file": "test/fixtures/lang-api/php/src/Node.php",
+                            "line": 9
+                        }
+                    ],
+                    "file": "test/fixtures/lang-api/php/src/Node.php",
+                    "line": 9
+                }
+            ],
+            "file": "test/fixtures/lang-api/php/src/Node.php",
+            "line": 5
+        },
+        {
+            "name": "Leaf",
+            "kind": "class",
+            "doc": "",
+            "extends": [
+                "Node"
+            ],
+            "implements": [],
+            "abstract": false,
+            "members": [
+                {
+                    "name": "up",
+                    "kind": "method",
+                    "static": false,
+                    "protected": false,
+                    "abstract": false,
+                    "doc": "",
+                    "signatures": [
+                        {
+                            "code": "public function up(parent $node): ?parent",
+                            "doc": "",
+                            "parameters": [
+                                {
+                                    "name": "node",
+                                    "type": "parent",
+                                    "optional": false,
+                                    "rest": false,
+                                    "defaultValue": null
+                                }
+                            ],
+                            "returns": "?parent",
+                            "file": "test/fixtures/lang-api/php/src/Node.php",
+                            "line": 17
+                        }
+                    ],
+                    "file": "test/fixtures/lang-api/php/src/Node.php",
+                    "line": 17
+                }
+            ],
+            "file": "test/fixtures/lang-api/php/src/Node.php",
+            "line": 15
+        },
+        {
             "name": "Named",
             "kind": "interface",
             "doc": "/** A named store. */",

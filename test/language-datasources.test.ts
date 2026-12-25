@@ -71,7 +71,7 @@ describe('python datasource', () => {
 describe('php datasource', () => {
   it('lists classes, interfaces, enums and functions, without @internal ones', async () => {
     const rows = await records('php');
-    expect(names(rows)).toEqual(['Trait:Logs', 'Interface:Named', 'Enumeration:Color', 'Class:Store', 'Function:openStore', 'Function:closeStore']);
+    expect(names(rows)).toEqual(['Trait:Logs', 'Class:Node', 'Class:Leaf', 'Interface:Named', 'Enumeration:Color', 'Class:Store', 'Function:openStore', 'Function:closeStore']);
     const store = byName(rows, 'Store');
     expect(store.implements).toEqual(['Named']);
     expect(store.members.map((m) => m.name)).not.toContain('raw');
@@ -89,6 +89,15 @@ describe('php datasource', () => {
     const log = member(byName(rows, 'Store'), 'log').signatures[0]!;
     expect(log.code).toContain('(MyShop\\Receipt $receipt)');
     expect(byName(rows, 'closeStore').signatures[0]!.code).toBe('function closeStore(Store $store): ?Other\\Shop\\Report');
+  });
+
+  it('writes self, static and parent as the source does', async () => {
+    const rows = await records('php');
+    const link = member(byName(rows, 'Node'), 'link').signatures[0]!;
+    expect(link.parameters.map((p) => p.type)).toEqual(['?self', 'Node']);
+    expect(link.returns).toMatchObject({ type: 'static' });
+    expect(member(byName(rows, 'Node'), 'next').type).toBe('?self');
+    expect(member(byName(rows, 'Leaf'), 'up').signatures[0]!.code).toBe('public function up(parent $node): ?parent');
   });
 
   it('reads @param and @return of PHPDoc, where the type comes first', () => {

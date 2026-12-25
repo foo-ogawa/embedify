@@ -102,13 +102,104 @@ function withoutNamespace(string $text, string $namespace): string
     return $namespace === '' ? $text : preg_replace('/(?<![\w\x80-\xff\\\\])' . preg_quote($namespace, '/') . '\\\\(?=[\w\x80-\xff])/', '', $text);
 }
 
-/** A type without the namespace of the declaration it is in. */
-function typeText(?ReflectionType $type, string $namespace): ?string
+/** The tokens of the lines a declaration is on, without comments and spaces. */
+function sourceTokens(ReflectionClass|ReflectionFunctionAbstract $of): array
 {
-    return $type === null ? null : withoutNamespace((string) $type, $namespace);
+    $lines = array_slice(file($of->getFileName()), $of->getStartLine() - 1, $of->getEndLine() - $of->getStartLine() + 1);
+    $tokens = PhpToken::tokenize('<?php ' . implode('', $lines));
+    return array_values(array_filter($tokens, fn (PhpToken $token) => !$token->isIgnorable()));
 }
 
-function parameters(ReflectionFunctionAbstract $function, string $namespace): array
+// PHP 8.5 reflects `self` and `parent` as the class they stand for, so the source says which was written.
+
+/** `self` / `parent` => the class it stands for, of the words among `tokens`. */
+function relativeClasses(array $tokens, ?ReflectionClass $class): array
+{
+    $result = [];
+    foreach ($tokens as $token) {
+        $word = strtolower($token->text);
+        if ($class !== null && $word === 'self') {
+            $result['self'] = $class->getName();
+        } elseif ($class !== null && $word === 'parent' && $class->getParentClass()) {
+            $result['parent'] = $class->getParentClass()->getName();
+        }
+    }
+    return $result;
+}
+
+/** The tokens written as the types of a function: [parameter name => tokens] and the return type's. */
+function writtenTypes(ReflectionFunctionAbstract $function): array
+{
+    $tokens = sourceTokens($function);
+    $count = count($tokens);
+    for ($i = 1; $i < $count; $i++) {
+        $previous = $tokens[$i - 1]->text === '&' && $i > 1 ? $tokens[$i - 2] : $tokens[$i - 1];
+        if ($previous->is(T_FUNCTION) && $tokens[$i]->text === $function->getShortName()) {
+            break;
+        }
+    }
+    $parameters = [];
+    $type = [];
+    for ($depth = 0, $i++; $i < $count; $i++) {
+        $token = $tokens[$i];
+        if (in_array($token->text, ['(', '[', '{'], true) || $token->is(T_ATTRIBUTE)) {
+            $depth++;
+        } elseif (in_array($token->text, [')', ']', '}'], true)) {
+            if (--$depth === 0 && $token->text === ')') {
+                break;
+            }
+        }
+        if ($depth === 1 && ($token->text === ',' || $token->text === '(')) {
+            $type = [];
+        } elseif ($token->is(T_VARIABLE)) {
+            $parameters[substr($token->text, 1)] ??= $type;
+        } else {
+            $type[] = $token;
+        }
+    }
+    $returns = [];
+    if (($tokens[$i + 1]->text ?? '') === ':') {
+        for ($i += 2; $i < $count && $tokens[$i]->text !== '{' && $tokens[$i]->text !== ';'; $i++) {
+            $returns[] = $tokens[$i];
+        }
+    }
+    return [$parameters, $returns];
+}
+
+/** The tokens written before `$name` where the class declares that property. */
+function writtenPropertyType(ReflectionClass $class, string $name): array
+{
+    $tokens = sourceTokens($class);
+    foreach ($tokens as $i => $token) {
+        if (!$token->is(T_VARIABLE) || $token->text !== '$' . $name) {
+            continue;
+        }
+        for ($j = $i - 1; $j >= 0; $j--) {
+            if (in_array($tokens[$j]->text, [',', ';', '{', '}', '(', ']', '='], true)) {
+                break;
+            }
+            if (preg_match('/^(public|protected|private|readonly|static|var|final|abstract)\b/i', $tokens[$j]->text)) {
+                return array_slice($tokens, $j + 1, $i - $j - 1);
+            }
+        }
+    }
+    return [];
+}
+
+/** A type without the namespace of the declaration it is in; `relative` restores `self` and `parent`. */
+function typeText(?ReflectionType $type, string $namespace, array $relative = []): ?string
+{
+    if ($type === null) {
+        return null;
+    }
+    $text = (string) $type;
+    foreach ($relative as $word => $class) {
+        $text = preg_replace('/(?<![\w\x80-\xff\\\\])' . preg_quote($class, '/') . '(?![\w\x80-\xff\\\\])/', $word, $text);
+    }
+    return withoutNamespace($text, $namespace);
+}
+
+function parameters(ReflectionFunctionAbstract $function, string $namespace, array $written, ?ReflectionClass $class): array
 {
     $result = [];
     foreach ($function->getParameters() as $parameter) {
@@ -120,7 +211,7 @@ function parameters(ReflectionFunctionAbstract $function, string $namespace): ar
         }
         $result[] = [
             'name' => $parameter->getName(),
-            'type' => typeText($parameter->getType(), $namespace) ?? 'mixed',
+            'type' => typeText($parameter->getType(), $namespace, relativeClasses($written[$parameter->getName()] ?? [], $class)) ?? 'mixed',
             'optional' => $parameter->isOptional(),
             'rest' => $parameter->isVariadic(),
             'defaultValue' => $default,
@@ -132,7 +223,9 @@ function parameters(ReflectionFunctionAbstract $function, string $namespace): ar
 
 function signature(ReflectionFunctionAbstract $function, string $namespace, string $prefix): array
 {
-    $parameters = parameters($function, $namespace);
+    [$types, $returnType] = writtenTypes($function);
+    $class = $function instanceof ReflectionMethod ? $function->getDeclaringClass() : null;
+    $parameters = parameters($function, $namespace, $types, $class);
     $written = [];
     foreach ($parameters as &$parameter) {
         $text = $parameter['type'] === 'mixed' ? '' : $parameter['type'] . ' ';
@@ -144,7 +237,7 @@ function signature(ReflectionFunctionAbstract $function, string $namespace, stri
         unset($parameter['byRef']);
     }
     unset($parameter);
-    $returns = typeText($function->getReturnType(), $namespace);
+    $returns = typeText($function->getReturnType(), $namespace, relativeClasses($returnType, $class));
     return [
         'code' => $prefix . 'function ' . $function->getShortName() . '(' . implode(', ', $written) . ')'
             . ($returns === null ? '' : ": $returns"),
@@ -196,7 +289,7 @@ function members(ReflectionClass $class): array
             'static' => $property->isStatic(),
             'readonly' => $property->isReadOnly(),
             'protected' => $property->isProtected(),
-            'type' => typeText($property->getType(), $namespace) ?? 'mixed',
+            'type' => typeText($property->getType(), $namespace, relativeClasses(writtenPropertyType($class, $property->getName()), $class)) ?? 'mixed',
             'doc' => $property->getDocComment() ?: '',
             'file' => $file,
             'line' => $class->getStartLine(),
