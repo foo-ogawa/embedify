@@ -36,7 +36,6 @@ function declared(string $file): array
     $namespace = '';
     $classes = [];
     $functions = false;
-    $depth = 0;
     $previous = null;
     for ($i = 0; $i < count($tokens); $i++) {
         $token = $tokens[$i];
@@ -59,12 +58,14 @@ function declared(string $file): array
                     break;
                 }
             }
-        } elseif ($token->is(T_FUNCTION) && $depth === 0) {
-            $functions = true;
-        } elseif ($token->text === '{' || $token->is([T_CURLY_OPEN, T_DOLLAR_OPEN_CURLY_BRACES])) {
-            $depth++;
-        } elseif ($token->text === '}') {
-            $depth--;
+        } elseif ($token->is(T_FUNCTION) && !($previous && $previous->is(T_USE))) {
+            // A named function anywhere (also inside `if` or a braced namespace); closures are not named.
+            for ($j = $i + 1; $j < count($tokens); $j++) {
+                if (!$tokens[$j]->isIgnorable() && $tokens[$j]->text !== '&') {
+                    $functions = $functions || $tokens[$j]->text !== '(';
+                    break;
+                }
+            }
         }
         $previous = $token;
     }
@@ -95,14 +96,16 @@ function literal(mixed $value): string
     return is_object($value) ? get_class($value) : var_export($value, true);
 }
 
+/** `text` without `namespace\` in front of names; a namespace that only contains it is kept. */
+function withoutNamespace(string $text, string $namespace): string
+{
+    return $namespace === '' ? $text : preg_replace('/(?<![\w\x80-\xff\\\\])' . preg_quote($namespace, '/') . '\\\\(?=[\w\x80-\xff])/', '', $text);
+}
+
 /** A type without the namespace of the declaration it is in. */
 function typeText(?ReflectionType $type, string $namespace): ?string
 {
-    if ($type === null) {
-        return null;
-    }
-    $text = (string) $type;
-    return $namespace === '' ? $text : str_replace($namespace . '\\', '', $text);
+    return $type === null ? null : withoutNamespace((string) $type, $namespace);
 }
 
 function parameters(ReflectionFunctionAbstract $function, string $namespace): array
@@ -200,7 +203,8 @@ function members(ReflectionClass $class): array
         ];
     }
     foreach ($class->getMethods(ReflectionMethod::IS_PUBLIC | ReflectionMethod::IS_PROTECTED) as $method) {
-        if ($method->getDeclaringClass()->getName() !== $class->getName() || $method->getFileName() !== $class->getFileName()) {
+        // A trait method counts as the class's own; the built-in methods of an enum do not.
+        if ($method->getDeclaringClass()->getName() !== $class->getName() || !$method->isUserDefined()) {
             continue;
         }
         if ($class->isEnum() && in_array($method->getName(), ['cases', 'from', 'tryFrom'], true)) {
@@ -227,7 +231,7 @@ function members(ReflectionClass $class): array
 function classSymbol(ReflectionClass $class): array
 {
     $namespace = $class->getNamespaceName();
-    $short = fn (string $name) => $namespace === '' ? $name : str_replace($namespace . '\\', '', $name);
+    $short = fn (string $name) => withoutNamespace($name, $namespace);
     $parent = $class->getParentClass();
     $interfaces = $class->getInterfaceNames();
     if ($parent) {

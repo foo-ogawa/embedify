@@ -99,9 +99,15 @@ function pathText(path: Json): string {
   return `${path.path}${argsText(path.args)}`;
 }
 
+/** `for<'a> `, or nothing. */
+function higherRanked(params: Json[] | undefined): string {
+  return params?.length ? `for<${params.map((p) => p.name).join(', ')}> ` : '';
+}
+
 function boundText(bound: Json): string {
   if (bound.trait_bound) {
-    return `${bound.trait_bound.modifier === 'maybe' ? '?' : ''}${pathText(bound.trait_bound.trait)}`;
+    const { modifier, generic_params: params, trait } = bound.trait_bound;
+    return `${modifier === 'maybe' ? '?' : ''}${higherRanked(params)}${pathText(trait)}`;
   }
   if (bound.outlives) return bound.outlives;
   if (bound.use) return `use<${bound.use.map((u: Json) => u.lifetime ?? u.param ?? u).join(', ')}>`;
@@ -124,12 +130,27 @@ function genericsText(generics: Json): string {
   return params.length ? `<${params.join(', ')}>` : '';
 }
 
+/** ` where T: Clone, 'a: 'b`, or nothing. */
+function whereText(generics: Json): string {
+  const predicates = generics.where_predicates.map((predicate: Json) => {
+    const [kind, value] = kindOf(predicate);
+    if (kind === 'bound_predicate') {
+      return `${higherRanked(value.generic_params)}${typeText(value.type)}: ${value.bounds.map(boundText).join(' + ')}`;
+    }
+    if (kind === 'lifetime_predicate') return `${value.lifetime}: ${value.outlives.join(' + ')}`;
+    if (kind === 'eq_predicate') return `${typeText(value.lhs)} = ${value.rhs.type ? typeText(value.rhs.type) : value.rhs.constant.expr}`;
+    return unknown('where predicate', predicate);
+  });
+  return predicates.length ? ` where ${predicates.join(', ')}` : '';
+}
+
 const genericNames = (generics: Json): string[] =>
   generics.params.filter((p: Json) => !p.kind.type?.is_synthetic).map((p: Json) => p.name);
 
 class CrateReader {
   private readonly symbols: RawSymbol[] = [];
   private readonly seen = new Set<string>();
+  private readonly visited = new Set<number>();
 
   constructor(
     private readonly crate: Crate,
@@ -152,6 +173,9 @@ class CrateReader {
   }
 
   private module(module: Item): void {
+    // `pub use crate::*;` in a public module leads back to a module that is being read.
+    if (this.visited.has(module.id)) return;
+    this.visited.add(module.id);
     for (const id of module.inner['module'].items as number[]) {
       const item = this.item(id);
       if (item.visibility !== 'public') continue;
@@ -230,10 +254,10 @@ class CrateReader {
         return;
       }
       case 'type_alias':
-        this.push({ ...base, kind: 'type', code: `pub type ${name}${genericsText(value.generics)} = ${typeText(value.type)};` });
+        this.push({ ...base, kind: 'type', code: `pub type ${name}${genericsText(value.generics)} = ${typeText(value.type)}${whereText(value.generics)};` });
         return;
       case 'trait_alias':
-        this.push({ ...base, kind: 'type', code: `pub trait ${name}${genericsText(value.generics)} = ${value.params.map(boundText).join(' + ')};` });
+        this.push({ ...base, kind: 'type', code: `pub trait ${name}${genericsText(value.generics)} = ${value.params.map(boundText).join(' + ')}${whereText(value.generics)};` });
         return;
       case 'constant':
         this.push({ ...base, kind: 'variable', code: `pub const ${name}: ${typeText(value.type)} = ${value.const.expr};` });
@@ -326,7 +350,7 @@ class CrateReader {
     const written = inputs.map(([param, type]) => (param === 'self' ? receiver(type) : `${param}: ${typeText(type)}`));
     const returns = value.sig.output ? typeText(value.sig.output) : null;
     return {
-      code: `${visibility}${prefix}fn ${name}${genericsText(value.generics)}(${written.join(', ')})${returns ? ` -> ${returns}` : ''}`,
+      code: `${visibility}${prefix}fn ${name}${genericsText(value.generics)}(${written.join(', ')})${returns ? ` -> ${returns}` : ''}${whereText(value.generics)}`,
       doc: item.docs ?? '',
       parameters: inputs
         .filter(([param]) => param !== 'self')

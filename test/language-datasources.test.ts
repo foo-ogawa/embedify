@@ -5,7 +5,9 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { resolve } from 'node:path';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import { createDatasource } from '../src/datasources/index.js';
 import { parsePhpDoc } from '../src/datasources/php.js';
 import { renderApiPage } from '../src/helpers/api-markdown.js';
@@ -43,6 +45,23 @@ describe('python datasource', () => {
     expect(store.source).toMatchObject({ file: 'store.py', path: 'test/fixtures/lang-api/python/shop/store.py' });
   });
 
+  it('reads __all__.extend and append, and fails when the names are not literal', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'embedoc-py-'));
+    const init = (tail: string) =>
+      writeFile(join(dir, '__init__.py'), `def a(): pass\ndef b(): pass\ndef c(): pass\n__all__ = ["a"]\n${tail}\n`);
+    const read = async () => (await createDatasource({ type: 'python', package_dir: dir })).getAll();
+    try {
+      await init('__all__.extend(["b"])\n__all__.append("c")');
+      expect((await read()).map((r) => r['name'])).toEqual(['a', 'b', 'c']);
+      for (const tail of ['__all__.extend(other.__all__)', '__all__.remove("a")']) {
+        await init(tail);
+        await expect(read()).rejects.toThrow('__init__.py:5');
+      }
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
   it('reads the package with python3', async () => {
     const real = await createDatasource(CONFIGS.python);
     expect(await real.getAll()).toEqual(await records('python'));
@@ -52,7 +71,7 @@ describe('python datasource', () => {
 describe('php datasource', () => {
   it('lists classes, interfaces, enums and functions, without @internal ones', async () => {
     const rows = await records('php');
-    expect(names(rows)).toEqual(['Interface:Named', 'Enumeration:Color', 'Class:Store', 'Function:openStore']);
+    expect(names(rows)).toEqual(['Trait:Logs', 'Interface:Named', 'Enumeration:Color', 'Class:Store', 'Function:openStore', 'Function:closeStore']);
     const store = byName(rows, 'Store');
     expect(store.implements).toEqual(['Named']);
     expect(store.members.map((m) => m.name)).not.toContain('raw');
@@ -63,6 +82,13 @@ describe('php datasource', () => {
     ]);
     expect(add.returns).toEqual({ type: 'self', description: 'The same store' });
     expect(renderApiPage(byName(rows, 'openStore'))).toContain('[`Color`](../enumerations/Color.md)');
+  });
+
+  it('keeps trait methods, functions declared inside blocks, and namespaces that only contain the own one', async () => {
+    const rows = await records('php');
+    const log = member(byName(rows, 'Store'), 'log').signatures[0]!;
+    expect(log.code).toContain('(MyShop\\Receipt $receipt)');
+    expect(byName(rows, 'closeStore').signatures[0]!.code).toBe('function closeStore(Store $store): ?Other\\Shop\\Report');
   });
 
   it('reads @param and @return of PHPDoc, where the type comes first', () => {
@@ -86,7 +112,7 @@ describe('go datasource', () => {
 describe('rust datasource', () => {
   it('lists the items reachable from the crate root', async () => {
     const rows = await records('rust');
-    expect(names(rows)).toEqual(['Variable:MAX_ITEMS', 'Type Alias:Items', 'Enumeration:Color', 'Trait:Named', 'Struct:StoreOptions', 'Struct:Store', 'Function:open']);
+    expect(names(rows)).toEqual(['Variable:MAX_ITEMS', 'Type Alias:Items', 'Function:count', 'Enumeration:Color', 'Trait:Named', 'Struct:StoreOptions', 'Struct:Store', 'Function:open']);
     const store = byName(rows, 'Store');
     expect(store.implements).toEqual(['Named']);
     expect(store.members.map((m) => m.name)).toEqual(['add', 'flush']);
@@ -94,6 +120,13 @@ describe('rust datasource', () => {
     expect(member(store, 'flush').signatures[0]!.code).toBe('pub async fn flush(&self) -> Result<(), std::io::Error>');
     expect(byName(rows, 'StoreOptions').members.map((m) => m.name)).toEqual(['label', 'color']);
     expect(byName(rows, 'open').signatures[0]!.code).toBe('pub fn open(options: StoreOptions, tags: &[&str]) -> Box<dyn Named>');
+  });
+
+  it('keeps where clauses, and reads a module that re-exports the crate root once', async () => {
+    const rows = await records('rust'); // the fixture has `pub mod prelude { pub use crate::*; }`
+    expect(byName(rows, 'count').signatures[0]!.code).toBe(
+      "pub fn count<I, F>(items: I, make: F) -> usize where I: IntoIterator, I::Item: AsRef<str>, F: for<'a> Fn(&'a str) -> &'a str"
+    );
   });
 
   it('fails on a rustdoc JSON format it does not know', async () => {

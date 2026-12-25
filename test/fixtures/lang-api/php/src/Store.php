@@ -19,6 +19,8 @@ enum Color: string
  */
 final class Store implements Named
 {
+    use Logs;
+
     public const MAX_ITEMS = 100;
 
     private array $items = [];

@@ -1,6 +1,47 @@
 {
     "symbols": [
         {
+            "name": "Logs",
+            "kind": "interface",
+            "label": "Trait",
+            "doc": "/** Logging shared by stores. */",
+            "extends": [],
+            "implements": [],
+            "abstract": false,
+            "members": [
+                {
+                    "name": "log",
+                    "kind": "method",
+                    "static": false,
+                    "protected": false,
+                    "abstract": false,
+                    "doc": "/** Log a receipt of another namespace. */",
+                    "signatures": [
+                        {
+                            "code": "public function log(MyShop\\Receipt $receipt): void",
+                            "doc": "/** Log a receipt of another namespace. */",
+                            "parameters": [
+                                {
+                                    "name": "receipt",
+                                    "type": "MyShop\\Receipt",
+                                    "optional": false,
+                                    "rest": false,
+                                    "defaultValue": null
+                                }
+                            ],
+                            "returns": "void",
+                            "file": "test/fixtures/lang-api/php/src/Logs.php",
+                            "line": 9
+                        }
+                    ],
+                    "file": "test/fixtures/lang-api/php/src/Logs.php",
+                    "line": 9
+                }
+            ],
+            "file": "test/fixtures/lang-api/php/src/Logs.php",
+            "line": 6
+        },
+        {
             "name": "Named",
             "kind": "interface",
             "doc": "/** A named store. */",
@@ -120,11 +161,11 @@
                             ],
                             "returns": null,
                             "file": "test/fixtures/lang-api/php/src/Store.php",
-                            "line": 26
+                            "line": 28
                         }
                     ],
                     "file": "test/fixtures/lang-api/php/src/Store.php",
-                    "line": 26
+                    "line": 28
                 },
                 {
                     "name": "name",
@@ -140,11 +181,11 @@
                             "parameters": [],
                             "returns": "string",
                             "file": "test/fixtures/lang-api/php/src/Store.php",
-                            "line": 28
+                            "line": 30
                         }
                     ],
                     "file": "test/fixtures/lang-api/php/src/Store.php",
-                    "line": 28
+                    "line": 30
                 },
                 {
                     "name": "add",
@@ -175,11 +216,11 @@
                             ],
                             "returns": "self",
                             "file": "test/fixtures/lang-api/php/src/Store.php",
-                            "line": 40
+                            "line": 42
                         }
                     ],
                     "file": "test/fixtures/lang-api/php/src/Store.php",
-                    "line": 40
+                    "line": 42
                 },
                 {
                     "name": "empty",
@@ -195,11 +236,11 @@
                             "parameters": [],
                             "returns": "Store",
                             "file": "test/fixtures/lang-api/php/src/Store.php",
-                            "line": 46
+                            "line": 48
                         }
                     ],
                     "file": "test/fixtures/lang-api/php/src/Store.php",
-                    "line": 46
+                    "line": 48
                 },
                 {
                     "name": "raw",
@@ -215,11 +256,39 @@
                             "parameters": [],
                             "returns": "array",
                             "file": "test/fixtures/lang-api/php/src/Store.php",
-                            "line": 52
+                            "line": 54
                         }
                     ],
                     "file": "test/fixtures/lang-api/php/src/Store.php",
-                    "line": 52
+                    "line": 54
+                },
+                {
+                    "name": "log",
+                    "kind": "method",
+                    "static": false,
+                    "protected": false,
+                    "abstract": false,
+                    "doc": "/** Log a receipt of another namespace. */",
+                    "signatures": [
+                        {
+                            "code": "public function log(MyShop\\Receipt $receipt): void",
+                            "doc": "/** Log a receipt of another namespace. */",
+                            "parameters": [
+                                {
+                                    "name": "receipt",
+                                    "type": "MyShop\\Receipt",
+                                    "optional": false,
+                                    "rest": false,
+                                    "defaultValue": null
+                                }
+                            ],
+                            "returns": "void",
+                            "file": "test/fixtures/lang-api/php/src/Logs.php",
+                            "line": 9
+                        }
+                    ],
+                    "file": "test/fixtures/lang-api/php/src/Logs.php",
+                    "line": 9
                 }
             ],
             "file": "test/fixtures/lang-api/php/src/Store.php",
@@ -251,11 +320,11 @@
                     ],
                     "returns": "Store",
                     "file": "test/fixtures/lang-api/php/src/Store.php",
-                    "line": 63
+                    "line": 65
                 }
             ],
             "file": "test/fixtures/lang-api/php/src/Store.php",
-            "line": 63
+            "line": 65
         },
         {
             "name": "hidden",
@@ -268,11 +337,36 @@
                     "parameters": [],
                     "returns": "void",
                     "file": "test/fixtures/lang-api/php/src/Store.php",
-                    "line": 69
+                    "line": 71
                 }
             ],
             "file": "test/fixtures/lang-api/php/src/Store.php",
-            "line": 69
+            "line": 71
+        },
+        {
+            "name": "closeStore",
+            "kind": "function",
+            "doc": "/** Close a store. */",
+            "signatures": [
+                {
+                    "code": "function closeStore(Store $store): ?Other\\Shop\\Report",
+                    "doc": "/** Close a store. */",
+                    "parameters": [
+                        {
+                            "name": "store",
+                            "type": "Store",
+                            "optional": false,
+                            "rest": false,
+                            "defaultValue": null
+                        }
+                    ],
+                    "returns": "?Other\\Shop\\Report",
+                    "file": "test/fixtures/lang-api/php/src/helpers.php",
+                    "line": 6
+                }
+            ],
+            "file": "test/fixtures/lang-api/php/src/helpers.php",
+            "line": 6
         }
     ]
 }

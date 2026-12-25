@@ -96,8 +96,21 @@ def all_names(module):
             value, names = node.value, []
         elif isinstance(node, ast.AugAssign) and isinstance(node.target, ast.Name) and node.target.id == "__all__":
             value = node.value
+        elif isinstance(node, ast.Expr) and isinstance(node.value, ast.Call):
+            call = node.value
+            func = call.func
+            if isinstance(func, ast.Attribute) and isinstance(func.value, ast.Name) and func.value.id == "__all__":
+                if func.attr == "extend" and len(call.args) == 1:
+                    value = call.args[0]
+                elif func.attr == "append" and len(call.args) == 1:
+                    value = ast.List(elts=call.args)
+                else:
+                    fail(f"{module.path}:{node.lineno}: cannot read {ast.unparse(node)}")
         if value is not None:
-            names.extend(ast.literal_eval(value))
+            try:
+                names.extend(ast.literal_eval(value))
+            except ValueError:
+                fail(f"{module.path}:{node.lineno}: __all__ must list the names literally: {ast.unparse(node)}")
     if not names:
         fail(f"{module.path}: no __all__ (the public names of the package)")
     return names
