@@ -458,7 +458,7 @@ datasources.
 
 ### MarkdownHelper
 
-Defined in: [types/index.ts:543](https://github.com/foo-ogawa/embedoc/blob/main/src/types/index.ts#L543)
+Defined in: [types/index.ts:545](https://github.com/foo-ogawa/embedoc/blob/main/src/types/index.ts#L545)
 
 Helper interface for generating Markdown content.
 
@@ -494,7 +494,7 @@ export default defineEmbed({
 table(headers: string[], rows: (string | number | boolean | null | undefined)[][]): string;
 ```
 
-Defined in: [types/index.ts:567](https://github.com/foo-ogawa/embedoc/blob/main/src/types/index.ts#L567)
+Defined in: [types/index.ts:569](https://github.com/foo-ogawa/embedoc/blob/main/src/types/index.ts#L569)
 
 Generate a Markdown table.
 
@@ -536,7 +536,7 @@ Formatted Markdown table string
 list(items: string[], ordered?: boolean): string;
 ```
 
-Defined in: [types/index.ts:593](https://github.com/foo-ogawa/embedoc/blob/main/src/types/index.ts#L593)
+Defined in: [types/index.ts:595](https://github.com/foo-ogawa/embedoc/blob/main/src/types/index.ts#L595)
 
 Generate a Markdown list.
 
@@ -579,7 +579,7 @@ Formatted Markdown list string
 codeBlock(code: string, language?: string): string;
 ```
 
-Defined in: [types/index.ts:611](https://github.com/foo-ogawa/embedoc/blob/main/src/types/index.ts#L611)
+Defined in: [types/index.ts:613](https://github.com/foo-ogawa/embedoc/blob/main/src/types/index.ts#L613)
 
 Generate a fenced code block.
 
@@ -614,7 +614,7 @@ Formatted Markdown code block string
 link(text: string, url: string): string;
 ```
 
-Defined in: [types/index.ts:626](https://github.com/foo-ogawa/embedoc/blob/main/src/types/index.ts#L626)
+Defined in: [types/index.ts:628](https://github.com/foo-ogawa/embedoc/blob/main/src/types/index.ts#L628)
 
 Generate a Markdown link.
 
@@ -646,7 +646,7 @@ Formatted Markdown link string
 heading(text: string, level?: number): string;
 ```
 
-Defined in: [types/index.ts:641](https://github.com/foo-ogawa/embedoc/blob/main/src/types/index.ts#L641)
+Defined in: [types/index.ts:643](https://github.com/foo-ogawa/embedoc/blob/main/src/types/index.ts#L643)
 
 Generate a Markdown heading.
 
@@ -678,7 +678,7 @@ Formatted Markdown heading string
 bold(text: string): string;
 ```
 
-Defined in: [types/index.ts:655](https://github.com/foo-ogawa/embedoc/blob/main/src/types/index.ts#L655)
+Defined in: [types/index.ts:657](https://github.com/foo-ogawa/embedoc/blob/main/src/types/index.ts#L657)
 
 Wrap text in bold formatting.
 
@@ -709,7 +709,7 @@ Bold formatted string
 italic(text: string): string;
 ```
 
-Defined in: [types/index.ts:669](https://github.com/foo-ogawa/embedoc/blob/main/src/types/index.ts#L669)
+Defined in: [types/index.ts:671](https://github.com/foo-ogawa/embedoc/blob/main/src/types/index.ts#L671)
 
 Wrap text in italic formatting.
 
@@ -740,7 +740,7 @@ Italic formatted string
 checkbox(checked: boolean): string;
 ```
 
-Defined in: [types/index.ts:683](https://github.com/foo-ogawa/embedoc/blob/main/src/types/index.ts#L683)
+Defined in: [types/index.ts:685](https://github.com/foo-ogawa/embedoc/blob/main/src/types/index.ts#L685)
 
 Generate a checkbox character.
 
@@ -767,7 +767,7 @@ Checkbox character ('✔' if checked, '' if not)
 
 ### EmbedContext
 
-Defined in: [types/index.ts:719](https://github.com/foo-ogawa/embedoc/blob/main/src/types/index.ts#L719)
+Defined in: [types/index.ts:721](https://github.com/foo-ogawa/embedoc/blob/main/src/types/index.ts#L721)
 
 Context object passed to an embed's render function.
 
@@ -806,18 +806,18 @@ export default defineEmbed({
 
 | Property | Type | Description | Defined in |
 | ------ | ------ | ------ | ------ |
-| <a id="params"></a> `params` | `Record<string, string>` | Parameters from the marker attributes.<br><br>Parsed from the marker syntax: `<!--@embedoc:embed_name param1="value1" param2="value2"-->`<br><br>Variable references (`${...}`) are resolved before passing to the embed.<br><br>**Example** `// Marker: <!--@embedoc:table_columns id="users" schema="public"-->` `const { id, schema } = ctx.params;` `// id = "users", schema = "public"` | [types/index.ts:735](https://github.com/foo-ogawa/embedoc/blob/main/src/types/index.ts#L735) |
-| <a id="frontmatter"></a> `frontmatter` | `Record<string, unknown>` | Frontmatter data from the document.<br><br>Parsed from YAML frontmatter at the top of the document.<br><br>**Example** `// Document frontmatter:` `// ---` `// doc_id: "users"` `// schema: "public"` `// ---` `const docId = ctx.frontmatter['doc_id'] as string;` | [types/index.ts:753](https://github.com/foo-ogawa/embedoc/blob/main/src/types/index.ts#L753) |
-| <a id="datasources"></a> `datasources` | `Record<string,`[`Datasource`](#datasource)`>` | Map of configured datasources.<br><br>Keys are datasource names from `embedoc.config.yaml`. Includes both external datasources and inline datasources defined in the document.<br><br>**Example** `// Access SQLite datasource` `const db = ctx.datasources['metadata_db'];` `const rows = await db.query('SELECT * FROM users');` `// Access inline datasource` `const config = ctx.datasources['project_config'];` `const data = await config.getAll();` | [types/index.ts:773](https://github.com/foo-ogawa/embedoc/blob/main/src/types/index.ts#L773) |
-| <a id="markdown"></a> `markdown` | [`MarkdownHelper`](#markdownhelper) | Markdown generation helper.<br><br>Always available. Provides methods for creating tables, lists, code blocks, links, and other Markdown elements.<br><br>**See** [`MarkdownHelper`](#markdownhelper) | [types/index.ts:783](https://github.com/foo-ogawa/embedoc/blob/main/src/types/index.ts#L783) |
-| <a id="filepath"></a> `filePath` | `string` | Absolute path to the current file being processed.<br><br>Useful for generating relative links or file references.<br><br>**Example** `const dir = path.dirname(ctx.filePath);` `const relativePath = path.relative(dir, targetFile);` | [types/index.ts:796](https://github.com/foo-ogawa/embedoc/blob/main/src/types/index.ts#L796) |
-| <a id="existingcontent"></a> `existingContent?` | `string` | Existing content between the markers (before replacement).<br><br>Useful for error recovery - return `existingContent` when data sources are unavailable to preserve the previous state.<br><br>**Example** `try {` `const data = await fetchFromDatabase();` `return { content: formatData(data) };` `} catch (error) {` `console.warn('Database unavailable, keeping existing content');` `return { content: ctx.existingContent ?? null };` `}` | [types/index.ts:815](https://github.com/foo-ogawa/embedoc/blob/main/src/types/index.ts#L815) |
+| <a id="params"></a> `params` | `Record<string, string>` | Parameters from the marker attributes.<br><br>Parsed from the marker syntax: `<!--@embedoc:embed_name param1="value1" param2="value2"-->`<br><br>Variable references (`${...}`) are resolved before passing to the embed.<br><br>**Example** `// Marker: <!--@embedoc:table_columns id="users" schema="public"-->` `const { id, schema } = ctx.params;` `// id = "users", schema = "public"` | [types/index.ts:737](https://github.com/foo-ogawa/embedoc/blob/main/src/types/index.ts#L737) |
+| <a id="frontmatter"></a> `frontmatter` | `Record<string, unknown>` | Frontmatter data from the document.<br><br>Parsed from YAML frontmatter at the top of the document.<br><br>**Example** `// Document frontmatter:` `// ---` `// doc_id: "users"` `// schema: "public"` `// ---` `const docId = ctx.frontmatter['doc_id'] as string;` | [types/index.ts:755](https://github.com/foo-ogawa/embedoc/blob/main/src/types/index.ts#L755) |
+| <a id="datasources"></a> `datasources` | `Record<string,`[`Datasource`](#datasource)`>` | Map of configured datasources.<br><br>Keys are datasource names from `embedoc.config.yaml`. Includes both external datasources and inline datasources defined in the document.<br><br>**Example** `// Access SQLite datasource` `const db = ctx.datasources['metadata_db'];` `const rows = await db.query('SELECT * FROM users');` `// Access inline datasource` `const config = ctx.datasources['project_config'];` `const data = await config.getAll();` | [types/index.ts:775](https://github.com/foo-ogawa/embedoc/blob/main/src/types/index.ts#L775) |
+| <a id="markdown"></a> `markdown` | [`MarkdownHelper`](#markdownhelper) | Markdown generation helper.<br><br>Always available. Provides methods for creating tables, lists, code blocks, links, and other Markdown elements.<br><br>**See** [`MarkdownHelper`](#markdownhelper) | [types/index.ts:785](https://github.com/foo-ogawa/embedoc/blob/main/src/types/index.ts#L785) |
+| <a id="filepath"></a> `filePath` | `string` | Absolute path to the current file being processed.<br><br>Useful for generating relative links or file references.<br><br>**Example** `const dir = path.dirname(ctx.filePath);` `const relativePath = path.relative(dir, targetFile);` | [types/index.ts:798](https://github.com/foo-ogawa/embedoc/blob/main/src/types/index.ts#L798) |
+| <a id="existingcontent"></a> `existingContent?` | `string` | Existing content between the markers (before replacement).<br><br>Useful for error recovery - return `existingContent` when data sources are unavailable to preserve the previous state.<br><br>**Example** `try {` `const data = await fetchFromDatabase();` `return { content: formatData(data) };` `} catch (error) {` `console.warn('Database unavailable, keeping existing content');` `return { content: ctx.existingContent ?? null };` `}` | [types/index.ts:817](https://github.com/foo-ogawa/embedoc/blob/main/src/types/index.ts#L817) |
 
 ***
 
 ### EmbedResult
 
-Defined in: [types/index.ts:830](https://github.com/foo-ogawa/embedoc/blob/main/src/types/index.ts#L830)
+Defined in: [types/index.ts:832](https://github.com/foo-ogawa/embedoc/blob/main/src/types/index.ts#L832)
 
 Result object returned from an embed's render function.
 
@@ -835,13 +835,13 @@ export default defineEmbed({
 
 | Property | Type | Description | Defined in |
 | ------ | ------ | ------ | ------ |
-| <a id="content"></a> `content` | `string \| null \| undefined` | Generated content to insert between the markers.<br><br>This string replaces the existing content between the start and end markers in the document.<br><br>Return `null` or `undefined` to keep the existing content (useful for error recovery when data sources are unavailable). | [types/index.ts:840](https://github.com/foo-ogawa/embedoc/blob/main/src/types/index.ts#L840) |
+| <a id="content"></a> `content` | `string \| null \| undefined` | Generated content to insert between the markers.<br><br>This string replaces the existing content between the start and end markers in the document.<br><br>Return `null` or `undefined` to keep the existing content (useful for error recovery when data sources are unavailable). | [types/index.ts:842](https://github.com/foo-ogawa/embedoc/blob/main/src/types/index.ts#L842) |
 
 ***
 
 ### EmbedDefinition
 
-Defined in: [types/index.ts:872](https://github.com/foo-ogawa/embedoc/blob/main/src/types/index.ts#L872)
+Defined in: [types/index.ts:874](https://github.com/foo-ogawa/embedoc/blob/main/src/types/index.ts#L874)
 
 Embed definition interface.
 
@@ -876,7 +876,7 @@ export default defineEmbed({
 
 | Property | Type | Description | Defined in |
 | ------ | ------ | ------ | ------ |
-| <a id="dependson"></a> `dependsOn?` | `string[]` | List of datasource names this embed depends on.<br><br>Used for dependency tracking in incremental builds. When a datasource changes, all documents using embeds that depend on it will be rebuilt.<br><br>**Example** `dependsOn: ['metadata_db', 'api_endpoints']` | [types/index.ts:885](https://github.com/foo-ogawa/embedoc/blob/main/src/types/index.ts#L885) |
+| <a id="dependson"></a> `dependsOn?` | `string[]` | List of datasource names this embed depends on.<br><br>Used for dependency tracking in incremental builds. When a datasource changes, all documents using embeds that depend on it will be rebuilt.<br><br>**Example** `dependsOn: ['metadata_db', 'api_endpoints']` | [types/index.ts:887](https://github.com/foo-ogawa/embedoc/blob/main/src/types/index.ts#L887) |
 
 #### Methods
 
@@ -886,7 +886,7 @@ export default defineEmbed({
 render(ctx: EmbedContext): Promise<EmbedResult>;
 ```
 
-Defined in: [types/index.ts:896](https://github.com/foo-ogawa/embedoc/blob/main/src/types/index.ts#L896)
+Defined in: [types/index.ts:898](https://github.com/foo-ogawa/embedoc/blob/main/src/types/index.ts#L898)
 
 Render function that generates the embed content.
 
@@ -1214,6 +1214,8 @@ exported symbol (or a member of one) of the same datasource.
 
 ```ts
 type ApiSymbol = {
+  /** Language of the code blocks (default: `ts`). */
+  language?: string;
   /** Exported name. */
   name: string;
   kind: ApiSymbolKind;
@@ -1263,25 +1265,26 @@ e.g. `./docs/api/{kindDir}/{name}.md`.
 
 | Property | Type | Description | Defined in |
 | ------ | ------ | ------ | ------ |
-| <a id="name"></a> `name` | `string` | Exported name. | [types/index.ts:478](https://github.com/foo-ogawa/embedoc/blob/main/src/types/index.ts#L478) |
-| <a id="kind"></a> `kind` | [`ApiSymbolKind`](#apisymbolkind) |  | [types/index.ts:479](https://github.com/foo-ogawa/embedoc/blob/main/src/types/index.ts#L479) |
-| <a id="kindlabel"></a> `kindLabel` | `string` | Display name of the kind, e.g. `Class`, `Type Alias`. | [types/index.ts:481](https://github.com/foo-ogawa/embedoc/blob/main/src/types/index.ts#L481) |
-| <a id="kinddir"></a> `kindDir` | `string` | Directory name for the kind, e.g. `classes`, `type-aliases`. | [types/index.ts:483](https://github.com/foo-ogawa/embedoc/blob/main/src/types/index.ts#L483) |
-| <a id="category"></a> `category` | `string \| null` | Text of the `@category` tag (also kept in `tags`), or null. | [types/index.ts:485](https://github.com/foo-ogawa/embedoc/blob/main/src/types/index.ts#L485) |
-| <a id="summary"></a> `summary` | `string` |  | [types/index.ts:486](https://github.com/foo-ogawa/embedoc/blob/main/src/types/index.ts#L486) |
-| <a id="tags"></a> `tags` | [`ApiTag`](#apitag)`[]` |  | [types/index.ts:487](https://github.com/foo-ogawa/embedoc/blob/main/src/types/index.ts#L487) |
-| <a id="code"></a> `code` | `string \| null` | Declaration as code for type aliases and variables; null otherwise. | [types/index.ts:489](https://github.com/foo-ogawa/embedoc/blob/main/src/types/index.ts#L489) |
-| <a id="typeparameters"></a> `typeParameters` | [`ApiTypeParameter`](#apitypeparameter)`[]` |  | [types/index.ts:490](https://github.com/foo-ogawa/embedoc/blob/main/src/types/index.ts#L490) |
-| <a id="extends"></a> `extends` | `string[]` |  | [types/index.ts:491](https://github.com/foo-ogawa/embedoc/blob/main/src/types/index.ts#L491) |
-| <a id="implements"></a> `implements` | `string[]` |  | [types/index.ts:492](https://github.com/foo-ogawa/embedoc/blob/main/src/types/index.ts#L492) |
-| <a id="signatures"></a> `signatures` | [`ApiSignature`](#apisignature)`[]` | Overload signatures of a function. | [types/index.ts:494](https://github.com/foo-ogawa/embedoc/blob/main/src/types/index.ts#L494) |
-| <a id="members"></a> `members` | [`ApiMember`](#apimember)`[]` | Members of a class, interface, enum, or object type alias. | [types/index.ts:496](https://github.com/foo-ogawa/embedoc/blob/main/src/types/index.ts#L496) |
-| <a id="source"></a> `source` | [`ApiSource`](#apisource) |  | [types/index.ts:497](https://github.com/foo-ogawa/embedoc/blob/main/src/types/index.ts#L497) |
-| <a id="abstract"></a> `abstract` | `boolean` | True for an `abstract` class. | [types/index.ts:499](https://github.com/foo-ogawa/embedoc/blob/main/src/types/index.ts#L499) |
-| <a id="haspage"></a> `hasPage` | `boolean` | Whether the symbol has a page of its own (its kind is in the datasource's `pages`). | [types/index.ts:501](https://github.com/foo-ogawa/embedoc/blob/main/src/types/index.ts#L501) |
-| <a id="page"></a> `page` | `string \| null` | Path of its page relative to the API root (`classes/Store.md`), or null. | [types/index.ts:503](https://github.com/foo-ogawa/embedoc/blob/main/src/types/index.ts#L503) |
-| <a id="referenceof"></a> `referenceOf` | `string \| null` | For a `reference` (`export { A as B }`): the name `A` is documented under; null otherwise. | [types/index.ts:505](https://github.com/foo-ogawa/embedoc/blob/main/src/types/index.ts#L505) |
-| <a id="links"></a> `links` | [`ApiLinkTarget`](#apilinktarget)`[]` | Exported symbols this symbol refers to: ``...`` targets, `referenceOf`, and names used in its types (parameters, returns, properties, heritage). | [types/index.ts:510](https://github.com/foo-ogawa/embedoc/blob/main/src/types/index.ts#L510) |
+| <a id="language"></a> `language?` | `string` | Language of the code blocks (default: `ts`). | [types/index.ts:478](https://github.com/foo-ogawa/embedoc/blob/main/src/types/index.ts#L478) |
+| <a id="name"></a> `name` | `string` | Exported name. | [types/index.ts:480](https://github.com/foo-ogawa/embedoc/blob/main/src/types/index.ts#L480) |
+| <a id="kind"></a> `kind` | [`ApiSymbolKind`](#apisymbolkind) |  | [types/index.ts:481](https://github.com/foo-ogawa/embedoc/blob/main/src/types/index.ts#L481) |
+| <a id="kindlabel"></a> `kindLabel` | `string` | Display name of the kind, e.g. `Class`, `Type Alias`. | [types/index.ts:483](https://github.com/foo-ogawa/embedoc/blob/main/src/types/index.ts#L483) |
+| <a id="kinddir"></a> `kindDir` | `string` | Directory name for the kind, e.g. `classes`, `type-aliases`. | [types/index.ts:485](https://github.com/foo-ogawa/embedoc/blob/main/src/types/index.ts#L485) |
+| <a id="category"></a> `category` | `string \| null` | Text of the `@category` tag (also kept in `tags`), or null. | [types/index.ts:487](https://github.com/foo-ogawa/embedoc/blob/main/src/types/index.ts#L487) |
+| <a id="summary"></a> `summary` | `string` |  | [types/index.ts:488](https://github.com/foo-ogawa/embedoc/blob/main/src/types/index.ts#L488) |
+| <a id="tags"></a> `tags` | [`ApiTag`](#apitag)`[]` |  | [types/index.ts:489](https://github.com/foo-ogawa/embedoc/blob/main/src/types/index.ts#L489) |
+| <a id="code"></a> `code` | `string \| null` | Declaration as code for type aliases and variables; null otherwise. | [types/index.ts:491](https://github.com/foo-ogawa/embedoc/blob/main/src/types/index.ts#L491) |
+| <a id="typeparameters"></a> `typeParameters` | [`ApiTypeParameter`](#apitypeparameter)`[]` |  | [types/index.ts:492](https://github.com/foo-ogawa/embedoc/blob/main/src/types/index.ts#L492) |
+| <a id="extends"></a> `extends` | `string[]` |  | [types/index.ts:493](https://github.com/foo-ogawa/embedoc/blob/main/src/types/index.ts#L493) |
+| <a id="implements"></a> `implements` | `string[]` |  | [types/index.ts:494](https://github.com/foo-ogawa/embedoc/blob/main/src/types/index.ts#L494) |
+| <a id="signatures"></a> `signatures` | [`ApiSignature`](#apisignature)`[]` | Overload signatures of a function. | [types/index.ts:496](https://github.com/foo-ogawa/embedoc/blob/main/src/types/index.ts#L496) |
+| <a id="members"></a> `members` | [`ApiMember`](#apimember)`[]` | Members of a class, interface, enum, or object type alias. | [types/index.ts:498](https://github.com/foo-ogawa/embedoc/blob/main/src/types/index.ts#L498) |
+| <a id="source"></a> `source` | [`ApiSource`](#apisource) |  | [types/index.ts:499](https://github.com/foo-ogawa/embedoc/blob/main/src/types/index.ts#L499) |
+| <a id="abstract"></a> `abstract` | `boolean` | True for an `abstract` class. | [types/index.ts:501](https://github.com/foo-ogawa/embedoc/blob/main/src/types/index.ts#L501) |
+| <a id="haspage"></a> `hasPage` | `boolean` | Whether the symbol has a page of its own (its kind is in the datasource's `pages`). | [types/index.ts:503](https://github.com/foo-ogawa/embedoc/blob/main/src/types/index.ts#L503) |
+| <a id="page"></a> `page` | `string \| null` | Path of its page relative to the API root (`classes/Store.md`), or null. | [types/index.ts:505](https://github.com/foo-ogawa/embedoc/blob/main/src/types/index.ts#L505) |
+| <a id="referenceof"></a> `referenceOf` | `string \| null` | For a `reference` (`export { A as B }`): the name `A` is documented under; null otherwise. | [types/index.ts:507](https://github.com/foo-ogawa/embedoc/blob/main/src/types/index.ts#L507) |
+| <a id="links"></a> `links` | [`ApiLinkTarget`](#apilinktarget)`[]` | Exported symbols this symbol refers to: ``...`` targets, `referenceOf`, and names used in its types (parameters, returns, properties, heritage). | [types/index.ts:512](https://github.com/foo-ogawa/embedoc/blob/main/src/types/index.ts#L512) |
 
 ## Variables
 
@@ -1373,7 +1376,7 @@ export default defineEmbed({
 function renderApiIndex(records: QueryResult, options?: ApiMarkdownOptions): string;
 ```
 
-Defined in: [helpers/api-markdown.ts:450](https://github.com/foo-ogawa/embedoc/blob/main/src/helpers/api-markdown.ts#L450)
+Defined in: [helpers/api-markdown.ts:452](https://github.com/foo-ogawa/embedoc/blob/main/src/helpers/api-markdown.ts#L452)
 
 Render the index page of an API: symbols grouped by kind (and by `@category`).
 
@@ -1401,7 +1404,7 @@ Markdown
 function renderApiPage(record: Record<string, unknown>, options?: ApiMarkdownOptions): string;
 ```
 
-Defined in: [helpers/api-markdown.ts:490](https://github.com/foo-ogawa/embedoc/blob/main/src/helpers/api-markdown.ts#L490)
+Defined in: [helpers/api-markdown.ts:492](https://github.com/foo-ogawa/embedoc/blob/main/src/helpers/api-markdown.ts#L492)
 
 Render the page of one symbol (its `page`, `<kindDir>/<name>.md`).
 

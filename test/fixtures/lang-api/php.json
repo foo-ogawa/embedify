@@ -1,0 +1,278 @@
+{
+    "symbols": [
+        {
+            "name": "Named",
+            "kind": "interface",
+            "doc": "/** A named store. */",
+            "extends": [],
+            "implements": [],
+            "abstract": false,
+            "members": [
+                {
+                    "name": "name",
+                    "kind": "method",
+                    "static": false,
+                    "protected": false,
+                    "abstract": false,
+                    "doc": "",
+                    "signatures": [
+                        {
+                            "code": "public function name(): string",
+                            "doc": "",
+                            "parameters": [],
+                            "returns": "string",
+                            "file": "test/fixtures/lang-api/php/src/Store.php",
+                            "line": 8
+                        }
+                    ],
+                    "file": "test/fixtures/lang-api/php/src/Store.php",
+                    "line": 8
+                }
+            ],
+            "file": "test/fixtures/lang-api/php/src/Store.php",
+            "line": 6
+        },
+        {
+            "name": "Color",
+            "kind": "enum",
+            "doc": "",
+            "extends": [],
+            "implements": [],
+            "abstract": false,
+            "members": [
+                {
+                    "name": "Red",
+                    "kind": "enum-member",
+                    "static": true,
+                    "readonly": true,
+                    "protected": false,
+                    "type": "'red'",
+                    "doc": "",
+                    "file": "test/fixtures/lang-api/php/src/Store.php",
+                    "line": 11
+                },
+                {
+                    "name": "Green",
+                    "kind": "enum-member",
+                    "static": true,
+                    "readonly": true,
+                    "protected": false,
+                    "type": "'green'",
+                    "doc": "",
+                    "file": "test/fixtures/lang-api/php/src/Store.php",
+                    "line": 11
+                }
+            ],
+            "file": "test/fixtures/lang-api/php/src/Store.php",
+            "line": 11
+        },
+        {
+            "name": "Store",
+            "kind": "class",
+            "doc": "/**\n * A store of items.\n */",
+            "extends": [],
+            "implements": [
+                "Named"
+            ],
+            "abstract": false,
+            "members": [
+                {
+                    "name": "MAX_ITEMS",
+                    "kind": "property",
+                    "static": true,
+                    "readonly": true,
+                    "protected": false,
+                    "type": "100",
+                    "doc": "",
+                    "file": "test/fixtures/lang-api/php/src/Store.php",
+                    "line": 20
+                },
+                {
+                    "name": "label",
+                    "kind": "property",
+                    "static": false,
+                    "readonly": true,
+                    "protected": false,
+                    "type": "string",
+                    "doc": "",
+                    "file": "test/fixtures/lang-api/php/src/Store.php",
+                    "line": 20
+                },
+                {
+                    "name": "constructor",
+                    "kind": "constructor",
+                    "static": false,
+                    "protected": false,
+                    "abstract": false,
+                    "doc": "",
+                    "signatures": [
+                        {
+                            "code": "public function __construct(string $label = 'main')",
+                            "doc": "",
+                            "parameters": [
+                                {
+                                    "name": "label",
+                                    "type": "string",
+                                    "optional": true,
+                                    "rest": false,
+                                    "defaultValue": "'main'"
+                                }
+                            ],
+                            "returns": null,
+                            "file": "test/fixtures/lang-api/php/src/Store.php",
+                            "line": 26
+                        }
+                    ],
+                    "file": "test/fixtures/lang-api/php/src/Store.php",
+                    "line": 26
+                },
+                {
+                    "name": "name",
+                    "kind": "method",
+                    "static": false,
+                    "protected": false,
+                    "abstract": false,
+                    "doc": "",
+                    "signatures": [
+                        {
+                            "code": "public function name(): string",
+                            "doc": "",
+                            "parameters": [],
+                            "returns": "string",
+                            "file": "test/fixtures/lang-api/php/src/Store.php",
+                            "line": 28
+                        }
+                    ],
+                    "file": "test/fixtures/lang-api/php/src/Store.php",
+                    "line": 28
+                },
+                {
+                    "name": "add",
+                    "kind": "method",
+                    "static": false,
+                    "protected": false,
+                    "abstract": false,
+                    "doc": "/**\n     * Add an item.\n     *\n     * @param string $item The item to add\n     * @param int ...$times How often\n     * @return self The same store\n     */",
+                    "signatures": [
+                        {
+                            "code": "public function add(string $item, int ...$times): self",
+                            "doc": "/**\n     * Add an item.\n     *\n     * @param string $item The item to add\n     * @param int ...$times How often\n     * @return self The same store\n     */",
+                            "parameters": [
+                                {
+                                    "name": "item",
+                                    "type": "string",
+                                    "optional": false,
+                                    "rest": false,
+                                    "defaultValue": null
+                                },
+                                {
+                                    "name": "times",
+                                    "type": "int",
+                                    "optional": true,
+                                    "rest": true,
+                                    "defaultValue": null
+                                }
+                            ],
+                            "returns": "self",
+                            "file": "test/fixtures/lang-api/php/src/Store.php",
+                            "line": 40
+                        }
+                    ],
+                    "file": "test/fixtures/lang-api/php/src/Store.php",
+                    "line": 40
+                },
+                {
+                    "name": "empty",
+                    "kind": "method",
+                    "static": true,
+                    "protected": false,
+                    "abstract": false,
+                    "doc": "",
+                    "signatures": [
+                        {
+                            "code": "public static function empty(): Store",
+                            "doc": "",
+                            "parameters": [],
+                            "returns": "Store",
+                            "file": "test/fixtures/lang-api/php/src/Store.php",
+                            "line": 46
+                        }
+                    ],
+                    "file": "test/fixtures/lang-api/php/src/Store.php",
+                    "line": 46
+                },
+                {
+                    "name": "raw",
+                    "kind": "method",
+                    "static": false,
+                    "protected": false,
+                    "abstract": false,
+                    "doc": "/** @internal */",
+                    "signatures": [
+                        {
+                            "code": "public function raw(): array",
+                            "doc": "/** @internal */",
+                            "parameters": [],
+                            "returns": "array",
+                            "file": "test/fixtures/lang-api/php/src/Store.php",
+                            "line": 52
+                        }
+                    ],
+                    "file": "test/fixtures/lang-api/php/src/Store.php",
+                    "line": 52
+                }
+            ],
+            "file": "test/fixtures/lang-api/php/src/Store.php",
+            "line": 20
+        },
+        {
+            "name": "openStore",
+            "kind": "function",
+            "doc": "/**\n * Open a store by name.\n *\n * @param Color|null $color Its color\n */",
+            "signatures": [
+                {
+                    "code": "function openStore(?Color $color = null, array $tags = ['a', 'b']): Store",
+                    "doc": "/**\n * Open a store by name.\n *\n * @param Color|null $color Its color\n */",
+                    "parameters": [
+                        {
+                            "name": "color",
+                            "type": "?Color",
+                            "optional": true,
+                            "rest": false,
+                            "defaultValue": "null"
+                        },
+                        {
+                            "name": "tags",
+                            "type": "array",
+                            "optional": true,
+                            "rest": false,
+                            "defaultValue": "['a', 'b']"
+                        }
+                    ],
+                    "returns": "Store",
+                    "file": "test/fixtures/lang-api/php/src/Store.php",
+                    "line": 63
+                }
+            ],
+            "file": "test/fixtures/lang-api/php/src/Store.php",
+            "line": 63
+        },
+        {
+            "name": "hidden",
+            "kind": "function",
+            "doc": "/** @internal */",
+            "signatures": [
+                {
+                    "code": "function hidden(): void",
+                    "doc": "/** @internal */",
+                    "parameters": [],
+                    "returns": "void",
+                    "file": "test/fixtures/lang-api/php/src/Store.php",
+                    "line": 69
+                }
+            ],
+            "file": "test/fixtures/lang-api/php/src/Store.php",
+            "line": 69
+        }
+    ]
+}

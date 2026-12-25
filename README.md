@@ -715,6 +715,45 @@ Run `embedoc generate --datasource api` for the pages, then `embedoc build` for 
 
 ---
 
+### Python, PHP, Go and Rust (Public API)
+
+`type: python`, `php`, `go` and `rust` give the same records as the `typescript` datasource, so the
+same templates, `where`, `prune`, `pages`, `source_link_template`, `git_revision`, `sort` and
+`exclude_internal` apply. Code blocks are written in the language of the datasource.
+
+```yaml
+datasources:
+  api_python:
+    type: python
+    package_dir: python/shop          # the directory with __init__.py
+  api_php:
+    type: php
+    source_dirs: [php/src]
+    namespace: Shop                   # optional: only declarations under this namespace
+  api_go:
+    type: go
+    package_dirs: [go/shop]
+  api_rust:
+    type: rust
+    manifest_path: rust/shop/Cargo.toml
+    features: [web]                   # optional
+    target_dir: rust/shop/target/doc-api   # optional (default: cargo's target directory)
+```
+
+| Type | Public API | Needs |
+|------|------------|-------|
+| `python` | The names of `__all__` in the package's `__init__.py`, followed to their definitions with `ast` (nothing is imported) | `python3` (3.9+) |
+| `php` | Classes, interfaces, traits, enums and functions under `source_dirs`, with Reflection; `@internal` ones are left out. The files are loaded, so their top-level code runs | `php` (8.1+) |
+| `go` | Exported declarations of the packages, with `go/build` and `go/doc` | `go` (1.21+) |
+| `rust` | Items reachable from the library's crate root, from rustdoc's JSON | `cargo` |
+
+Each tool is run only when its datasource is read, and a missing tool is an error (the datasource is
+never skipped). `command` replaces the executable (`python3`, `php`, `go`, `cargo`).
+
+rustdoc's JSON format is unstable. The `rust` datasource runs `cargo rustdoc` with
+`RUSTC_BOOTSTRAP=1` and reads `format_version` 61 (Rust 1.100); another version is an error that
+names both, so pin the toolchain (for example with `RUSTUP_TOOLCHAIN` or `rust-toolchain.toml`).
+
 ## Inline Datasources
 
 Define data directly in documents using `@embedoc-data` markers.
