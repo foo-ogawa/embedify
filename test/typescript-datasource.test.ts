@@ -418,3 +418,17 @@ describe('Markdown that survives the text it quotes', () => {
     }
   }, SLOW);
 });
+
+describe('type names that are also exported values', () => {
+  it('links a type name only to an exported type, or to a value after typeof', async () => {
+    const ds = await createDatasource({ type: 'typescript', entry_points: ['test/fixtures/ts-api-builtin/index.ts'] });
+    const records = await ds.getAll();
+    const index = renderApiIndex(records);
+    const options = records.find((r) => r['name'] === 'Options') as unknown as ApiSymbol;
+    expect(options.links).toEqual([]);
+    expect(index).toContain('| <a id="name"></a> `name` | `string` |');
+    const holder = records.find((r) => r['name'] === 'Holder') as unknown as ApiSymbol;
+    expect(holder.links.map((l) => l.target)).toEqual(['string']);
+    expect(renderApiPage(holder)).toContain('[`string`](../README.md#string)');
+  }, SLOW);
+});
