@@ -151,6 +151,7 @@ export function pathList(config: DatasourceConfig, key: string, label: string): 
  * The record name of each declaration: its own name, or with its modules (`middleware.Middleware`)
  * when the same name is declared in another module too (the one at the root keeps the plain name).
  * Declarations that no module tells apart are an error, as their pages would collide.
+ */
 function recordNames(symbols: RawSymbol[], label: string): string[] {
   const byName = new Map<string, RawSymbol[]>();
   for (const raw of symbols) {
