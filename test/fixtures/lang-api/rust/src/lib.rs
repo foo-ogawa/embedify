@@ -20,6 +20,15 @@ where
     items.into_iter().filter(|item| !make(item.as_ref()).is_empty()).count()
 }
 
+/// Hooks of a store; the names of the crate root are free to use again.
+pub mod hooks {
+    /// A store that only records.
+    pub struct Store;
+
+    /// The default implementation, under the name of the trait.
+    pub struct Named;
+}
+
 /// Everything, under one name.
 pub mod prelude {
     pub use crate::*;

@@ -121,7 +121,10 @@ describe('go datasource', () => {
 describe('rust datasource', () => {
   it('lists the items reachable from the crate root', async () => {
     const rows = await records('rust');
-    expect(names(rows)).toEqual(['Variable:MAX_ITEMS', 'Type Alias:Items', 'Function:count', 'Enumeration:Color', 'Trait:Named', 'Struct:StoreOptions', 'Struct:Store', 'Function:open']);
+    expect(names(rows)).toEqual([
+      'Variable:MAX_ITEMS', 'Type Alias:Items', 'Function:count', 'Struct:hooks::Store', 'Struct:hooks::Named',
+      'Enumeration:Color', 'Trait:Named', 'Struct:StoreOptions', 'Struct:Store', 'Function:open',
+    ]);
     const store = byName(rows, 'Store');
     expect(store.implements).toEqual(['Named']);
     expect(store.members.map((m) => m.name)).toEqual(['add', 'flush']);
@@ -136,6 +139,16 @@ describe('rust datasource', () => {
     expect(byName(rows, 'count').signatures[0]!.code).toBe(
       "pub fn count<I, F>(items: I, make: F) -> usize where I: IntoIterator, I::Item: AsRef<str>, F: for<'a> Fn(&'a str) -> &'a str"
     );
+  });
+
+  it('gives a name declared in two modules a page of its own', async () => {
+    const rows = await records('rust');
+    // The one at the crate root keeps its name and page; the other is named with its module.
+    expect(byName(rows, 'Store').page).toBe('classes/Store.md');
+    expect(byName(rows, 'hooks::Store').page).toBe('classes/hooks.Store.md');
+    expect(byName(rows, 'Named').kindLabel).toBe('Trait');
+    expect(byName(rows, 'hooks::Named').page).toBe('classes/hooks.Named.md');
+    expect(byName(rows, 'open').links.find((l) => l.name.endsWith('StoreOptions'))!.page).toBe('classes/StoreOptions.md');
   });
 
   it('fails on a rustdoc JSON format it does not know', async () => {

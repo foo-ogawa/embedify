@@ -754,6 +754,10 @@ rustdoc's JSON format is unstable. The `rust` datasource runs `cargo rustdoc` wi
 `RUSTC_BOOTSTRAP=1` and reads `format_version` 61 (Rust 1.100); another version is an error that
 names both, so pin the toolchain (for example with `RUSTUP_TOOLCHAIN` or `rust-toolchain.toml`).
 
+A name declared in more than one module (a trait at the crate root and a struct `middleware::Middleware`,
+say) gives each its own record: the one at the root keeps the plain name, the others carry their module
+(`middleware::Middleware`, page `classes/middleware.Middleware.md`).
+
 ## Inline Datasources
 
 Define data directly in documents using `@embedoc-data` markers.

@@ -149,8 +149,10 @@ const genericNames = (generics: Json): string[] =>
 
 class CrateReader {
   private readonly symbols: RawSymbol[] = [];
-  private readonly seen = new Set<string>();
+  private readonly seen = new Map<string, RawSymbol>();
   private readonly visited = new Set<number>();
+  /** The module path of the item being added. */
+  private current: string[] = [];
 
   constructor(
     private readonly crate: Crate,
@@ -172,7 +174,8 @@ class CrateReader {
     return span ? { file: resolve(this.root, span.filename), line: span.begin[0] } : { file: this.root, line: 1 };
   }
 
-  private module(module: Item): void {
+  /** `path`: the public modules under which the items of `module` are named, from the crate root. */
+  private module(module: Item, path: string[] = []): void {
     // `pub use crate::*;` in a public module leads back to a module that is being read.
     if (this.visited.has(module.id)) return;
     this.visited.add(module.id);
@@ -180,37 +183,45 @@ class CrateReader {
       const item = this.item(id);
       if (item.visibility !== 'public') continue;
       const [kind, value] = kindOf(item.inner);
-      if (kind === 'use') this.reexport(item, value);
-      else if (kind === 'module') this.module(item);
-      else if (kind !== 'impl') this.add(item.name!, item);
+      if (kind === 'use') this.reexport(item, value, path);
+      else if (kind === 'module') this.module(item, [...path, item.name!]);
+      else if (kind !== 'impl') this.add(item.name!, item, path);
     }
   }
 
-  private reexport(use: Item, value: Json): void {
+  private reexport(use: Item, value: Json, path: string[]): void {
     const target = value.id === null ? undefined : this.crate.index[String(value.id)];
     if (value.is_glob) {
-      if (target?.inner['module']) this.module(target);
+      if (target?.inner['module']) this.module(target, path);
       else unknown('glob re-export', value);
       return;
     }
     if (!target) {
       // A re-export of another crate's item: only its path is known here.
+      this.current = path;
       this.push({ name: value.name, kind: 'variable', doc: use.docs ?? '', code: `pub use ${value.source};`, ...this.place(use) });
     } else if (target.inner['module']) {
-      this.module(target);
+      this.module(target, [...path, value.name]);
     } else {
-      this.add(value.name, target, use.docs);
+      this.add(value.name, target, path, use.docs);
     }
   }
 
   private push(symbol: RawSymbol): void {
     const key = `${symbol.name}\0${symbol.kind}\0${symbol.file}:${symbol.line}`;
-    if (this.seen.has(key)) return; // the same item re-exported twice
-    this.seen.add(key);
+    const known = this.seen.get(key);
+    if (known) {
+      // The same item re-exported twice: it is named by its shortest path.
+      if (this.current.length < known.module!.length) known.module = this.current;
+      return;
+    }
+    symbol.module = this.current;
+    this.seen.set(key, symbol);
     this.symbols.push(symbol);
   }
 
-  private add(name: string, item: Item, useDocs?: string | null): void {
+  private add(name: string, item: Item, path: string[], useDocs?: string | null): void {
+    this.current = path;
     const [kind, value] = kindOf(item.inner);
     const base = { name, doc: item.docs ?? useDocs ?? '', ...this.place(item) };
     switch (kind) {
