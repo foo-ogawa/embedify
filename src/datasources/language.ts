@@ -148,7 +148,8 @@ export function pathList(config: DatasourceConfig, key: string, label: string): 
 }
 
 /**
- * The record name of each declaration: its own name, or with its modules when the same name is
+ * The record name of each declaration: its own name, or with its modules (`middleware.Middleware`)
+ * when the same name is
  * declared in another module too (the one at the root keeps the plain name). Declarations that no
  * module tells apart are an error, as their pages would collide.
  */
@@ -164,7 +165,7 @@ function recordNames(symbols: RawSymbol[], label: string): string[] {
     }
     byName.set(raw.name, [...same, raw]);
   }
-  return symbols.map((raw) => (byName.get(raw.name)!.length > 1 ? [...(raw.module ?? []), raw.name].join('::') : raw.name));
+  return symbols.map((raw) => (byName.get(raw.name)!.length > 1 ? [...(raw.module ?? []), raw.name].join('.') : raw.name));
 }
 
 export abstract class LanguageApiDatasource implements Datasource {
@@ -280,7 +281,7 @@ export abstract class LanguageApiDatasource implements Datasource {
           source: source(raw.file, raw.line),
           abstract: raw.abstract ?? false,
           hasPage,
-          page: hasPage ? `${info.dir}/${name.split('::').join('.')}.md` : null,
+          page: hasPage ? `${info.dir}/${name}.md` : null,
           referenceOf: null,
           links: [],
         },
