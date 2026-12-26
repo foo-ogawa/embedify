@@ -14,7 +14,7 @@ import type {
   ApiTypeParameter,
   QueryResult,
 } from '../types/index.js';
-import { INLINE_LINK, splitTypeText } from '../datasources/typescript.js';
+import { AFTER_TYPEOF, INLINE_LINK, TYPE_KINDS, splitTypeText } from '../datasources/api-record.js';
 import { backtickFence } from './markdown.js';
 
 /**
@@ -175,7 +175,9 @@ function typeCode(ctx: Context, type: string): string {
   };
   for (const part of splitTypeText(type)) {
     const link = part.identifier ? ctx.symbol.links.find((l) => l.target === part.text) : undefined;
-    if (!link || link.name === ctx.symbol.name) {
+    // A link from `{@link}` can name a value; a type text refers to it only after `typeof`.
+    const named = link !== undefined && (TYPE_KINDS.has(link.kind) || link.kind === 'reference' || AFTER_TYPEOF.test(pending));
+    if (!link || link.name === ctx.symbol.name || !named) {
       pending += part.text;
       continue;
     }
@@ -191,9 +193,9 @@ function definedIn(source: ApiSource): string {
   return source.url ? `Defined in: [${label}](${source.url})` : `Defined in: ${label}`;
 }
 
-function codeBlock(text: string): string {
+function codeBlock(ctx: Context, text: string): string {
   const fence = backtickFence(text, 3);
-  return [`${fence}ts`, text, fence].join('\n');
+  return [`${fence}${ctx.symbol.language ?? 'ts'}`, text, fence].join('\n');
 }
 
 function tagsNamed(tags: ApiTag[], name: string): ApiTag[] {
@@ -290,7 +292,7 @@ function typeParameterTable(ctx: Context, params: ApiTypeParameter[], level: num
 }
 
 function signatureBlocks(ctx: Context, sig: ApiSignature, level: number): string[] {
-  const out: string[] = [codeBlock(sig.code), definedIn(sig.source)];
+  const out: string[] = [codeBlock(ctx, sig.code), definedIn(sig.source)];
   out.push(...docBlocks(ctx, sig.summary, sig.tags, level));
   out.push(...typeParameterTable(ctx, sig.typeParameters, level));
   if (sig.parameters.length > 0) {
@@ -384,7 +386,7 @@ function symbolBody(ctx: Context, level: number): string[] {
     out.push(...docBlocks(ctx, s.summary, s.tags, level));
     return out;
   }
-  if (s.code) out.push(codeBlock(s.code));
+  if (s.code) out.push(codeBlock(ctx, s.code));
   // A function's documentation is on its signatures.
   if (s.kind !== 'function') {
     out.push(definedIn(s.source));

@@ -1,0 +1,149 @@
+{
+ "symbols": [
+  {
+   "name": "Color",
+   "kind": "type",
+   "doc": "Color is a color of a store.\n",
+   "code": "type Color string",
+   "extends": [],
+   "file": "test/fixtures/lang-api/go/shop/store.go",
+   "line": 8
+  },
+  {
+   "name": "Named",
+   "kind": "interface",
+   "doc": "Named has a name.\n",
+   "code": null,
+   "extends": [],
+   "members": [
+    {
+     "name": "Name",
+     "kind": "method",
+     "type": null,
+     "doc": "Name of it.\n",
+     "signatures": [
+      {
+       "code": "Name() string",
+       "doc": "Name of it.\n",
+       "parameters": [],
+       "returns": "string",
+       "file": "test/fixtures/lang-api/go/shop/store.go",
+       "line": 13
+      }
+     ],
+     "file": "test/fixtures/lang-api/go/shop/store.go",
+     "line": 13
+    }
+   ],
+   "file": "test/fixtures/lang-api/go/shop/store.go",
+   "line": 11
+  },
+  {
+   "name": "Store",
+   "kind": "class",
+   "label": "Struct",
+   "doc": "Store is a store of items.\n",
+   "code": null,
+   "extends": [],
+   "members": [
+    {
+     "name": "Label",
+     "kind": "property",
+     "type": "string",
+     "doc": "Label of the store.\n",
+     "file": "test/fixtures/lang-api/go/shop/store.go",
+     "line": 19
+    },
+    {
+     "name": "Add",
+     "kind": "method",
+     "type": null,
+     "doc": "Add adds an item and returns how many there are.\n",
+     "signatures": [
+      {
+       "code": "func (s *Store) Add(item string) (int, error)",
+       "doc": "Add adds an item and returns how many there are.\n",
+       "parameters": [
+        {
+         "name": "item",
+         "type": "string",
+         "optional": false,
+         "rest": false,
+         "defaultValue": null
+        }
+       ],
+       "returns": "(int, error)",
+       "file": "test/fixtures/lang-api/go/shop/store.go",
+       "line": 29
+      }
+     ],
+     "file": "test/fixtures/lang-api/go/shop/store.go",
+     "line": 29
+    },
+    {
+     "name": "Name",
+     "kind": "method",
+     "type": null,
+     "doc": "Name implements Named.\n",
+     "signatures": [
+      {
+       "code": "func (s *Store) Name() string",
+       "doc": "Name implements Named.\n",
+       "parameters": [],
+       "returns": "string",
+       "file": "test/fixtures/lang-api/go/shop/store.go",
+       "line": 35
+      }
+     ],
+     "file": "test/fixtures/lang-api/go/shop/store.go",
+     "line": 35
+    }
+   ],
+   "file": "test/fixtures/lang-api/go/shop/store.go",
+   "line": 17
+  },
+  {
+   "name": "Open",
+   "kind": "function",
+   "doc": "Open opens a store by name.\n",
+   "code": null,
+   "extends": null,
+   "signatures": [
+    {
+     "code": "func Open(name string, tags ...string) *Store",
+     "doc": "Open opens a store by name.\n",
+     "parameters": [
+      {
+       "name": "name",
+       "type": "string",
+       "optional": false,
+       "rest": false,
+       "defaultValue": null
+      },
+      {
+       "name": "tags",
+       "type": "...string",
+       "optional": false,
+       "rest": true,
+       "defaultValue": null
+      }
+     ],
+     "returns": "*Store",
+     "file": "test/fixtures/lang-api/go/shop/store.go",
+     "line": 24
+    }
+   ],
+   "file": "test/fixtures/lang-api/go/shop/store.go",
+   "line": 24
+  },
+  {
+   "name": "MaxItems",
+   "kind": "variable",
+   "doc": "MaxItems is the largest number of items.\n",
+   "code": "const MaxItems",
+   "extends": null,
+   "file": "test/fixtures/lang-api/go/shop/store.go",
+   "line": 5
+  }
+ ]
+}

@@ -51,3 +51,10 @@ jobs:
         run: npm run test:ci
       - name: Verify package contents
         run: npm pack --dry-run
+      # rustdoc's JSON format is unstable; the rust datasource reads the formats of this toolchain.
+      - name: Rust toolchain for the rust datasource
+        run: rustup toolchain install 1.100.1 --profile minimal
+      - name: Test the language datasources with their toolchains
+        run: npm run test:toolchains
+        env:
+          RUSTUP_TOOLCHAIN: 1.100.1

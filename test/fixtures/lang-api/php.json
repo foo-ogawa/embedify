@@ -1,0 +1,472 @@
+{
+    "symbols": [
+        {
+            "name": "Logs",
+            "kind": "interface",
+            "label": "Trait",
+            "doc": "/** Logging shared by stores. */",
+            "extends": [],
+            "implements": [],
+            "abstract": false,
+            "members": [
+                {
+                    "name": "log",
+                    "kind": "method",
+                    "static": false,
+                    "protected": false,
+                    "abstract": false,
+                    "doc": "/** Log a receipt of another namespace. */",
+                    "signatures": [
+                        {
+                            "code": "public function log(MyShop\\Receipt $receipt): void",
+                            "doc": "/** Log a receipt of another namespace. */",
+                            "parameters": [
+                                {
+                                    "name": "receipt",
+                                    "type": "MyShop\\Receipt",
+                                    "optional": false,
+                                    "rest": false,
+                                    "defaultValue": null
+                                }
+                            ],
+                            "returns": "void",
+                            "file": "test/fixtures/lang-api/php/src/Logs.php",
+                            "line": 9
+                        }
+                    ],
+                    "file": "test/fixtures/lang-api/php/src/Logs.php",
+                    "line": 9
+                }
+            ],
+            "file": "test/fixtures/lang-api/php/src/Logs.php",
+            "line": 6
+        },
+        {
+            "name": "Node",
+            "kind": "class",
+            "doc": "",
+            "extends": [],
+            "implements": [],
+            "abstract": false,
+            "members": [
+                {
+                    "name": "next",
+                    "kind": "property",
+                    "static": false,
+                    "readonly": false,
+                    "protected": false,
+                    "type": "?self",
+                    "doc": "",
+                    "file": "test/fixtures/lang-api/php/src/Node.php",
+                    "line": 5
+                },
+                {
+                    "name": "link",
+                    "kind": "method",
+                    "static": false,
+                    "protected": false,
+                    "abstract": false,
+                    "doc": "",
+                    "signatures": [
+                        {
+                            "code": "public function link(?self $other = null, Node $by = Shop\\Node): static",
+                            "doc": "",
+                            "parameters": [
+                                {
+                                    "name": "other",
+                                    "type": "?self",
+                                    "optional": true,
+                                    "rest": false,
+                                    "defaultValue": "null"
+                                },
+                                {
+                                    "name": "by",
+                                    "type": "Node",
+                                    "optional": true,
+                                    "rest": false,
+                                    "defaultValue": "Shop\\Node"
+                                }
+                            ],
+                            "returns": "static",
+                            "file": "test/fixtures/lang-api/php/src/Node.php",
+                            "line": 9
+                        }
+                    ],
+                    "file": "test/fixtures/lang-api/php/src/Node.php",
+                    "line": 9
+                }
+            ],
+            "file": "test/fixtures/lang-api/php/src/Node.php",
+            "line": 5
+        },
+        {
+            "name": "Leaf",
+            "kind": "class",
+            "doc": "",
+            "extends": [
+                "Node"
+            ],
+            "implements": [],
+            "abstract": false,
+            "members": [
+                {
+                    "name": "up",
+                    "kind": "method",
+                    "static": false,
+                    "protected": false,
+                    "abstract": false,
+                    "doc": "",
+                    "signatures": [
+                        {
+                            "code": "public function up(parent $node): ?parent",
+                            "doc": "",
+                            "parameters": [
+                                {
+                                    "name": "node",
+                                    "type": "parent",
+                                    "optional": false,
+                                    "rest": false,
+                                    "defaultValue": null
+                                }
+                            ],
+                            "returns": "?parent",
+                            "file": "test/fixtures/lang-api/php/src/Node.php",
+                            "line": 17
+                        }
+                    ],
+                    "file": "test/fixtures/lang-api/php/src/Node.php",
+                    "line": 17
+                }
+            ],
+            "file": "test/fixtures/lang-api/php/src/Node.php",
+            "line": 15
+        },
+        {
+            "name": "Named",
+            "kind": "interface",
+            "doc": "/** A named store. */",
+            "extends": [],
+            "implements": [],
+            "abstract": false,
+            "members": [
+                {
+                    "name": "name",
+                    "kind": "method",
+                    "static": false,
+                    "protected": false,
+                    "abstract": false,
+                    "doc": "",
+                    "signatures": [
+                        {
+                            "code": "public function name(): string",
+                            "doc": "",
+                            "parameters": [],
+                            "returns": "string",
+                            "file": "test/fixtures/lang-api/php/src/Store.php",
+                            "line": 8
+                        }
+                    ],
+                    "file": "test/fixtures/lang-api/php/src/Store.php",
+                    "line": 8
+                }
+            ],
+            "file": "test/fixtures/lang-api/php/src/Store.php",
+            "line": 6
+        },
+        {
+            "name": "Color",
+            "kind": "enum",
+            "doc": "",
+            "extends": [],
+            "implements": [],
+            "abstract": false,
+            "members": [
+                {
+                    "name": "Red",
+                    "kind": "enum-member",
+                    "static": true,
+                    "readonly": true,
+                    "protected": false,
+                    "type": "'red'",
+                    "doc": "",
+                    "file": "test/fixtures/lang-api/php/src/Store.php",
+                    "line": 11
+                },
+                {
+                    "name": "Green",
+                    "kind": "enum-member",
+                    "static": true,
+                    "readonly": true,
+                    "protected": false,
+                    "type": "'green'",
+                    "doc": "",
+                    "file": "test/fixtures/lang-api/php/src/Store.php",
+                    "line": 11
+                }
+            ],
+            "file": "test/fixtures/lang-api/php/src/Store.php",
+            "line": 11
+        },
+        {
+            "name": "Store",
+            "kind": "class",
+            "doc": "/**\n * A store of items.\n */",
+            "extends": [],
+            "implements": [
+                "Named"
+            ],
+            "abstract": false,
+            "members": [
+                {
+                    "name": "MAX_ITEMS",
+                    "kind": "property",
+                    "static": true,
+                    "readonly": true,
+                    "protected": false,
+                    "type": "100",
+                    "doc": "",
+                    "file": "test/fixtures/lang-api/php/src/Store.php",
+                    "line": 20
+                },
+                {
+                    "name": "label",
+                    "kind": "property",
+                    "static": false,
+                    "readonly": true,
+                    "protected": false,
+                    "type": "string",
+                    "doc": "",
+                    "file": "test/fixtures/lang-api/php/src/Store.php",
+                    "line": 20
+                },
+                {
+                    "name": "constructor",
+                    "kind": "constructor",
+                    "static": false,
+                    "protected": false,
+                    "abstract": false,
+                    "doc": "",
+                    "signatures": [
+                        {
+                            "code": "public function __construct(string $label = 'main')",
+                            "doc": "",
+                            "parameters": [
+                                {
+                                    "name": "label",
+                                    "type": "string",
+                                    "optional": true,
+                                    "rest": false,
+                                    "defaultValue": "'main'"
+                                }
+                            ],
+                            "returns": null,
+                            "file": "test/fixtures/lang-api/php/src/Store.php",
+                            "line": 28
+                        }
+                    ],
+                    "file": "test/fixtures/lang-api/php/src/Store.php",
+                    "line": 28
+                },
+                {
+                    "name": "name",
+                    "kind": "method",
+                    "static": false,
+                    "protected": false,
+                    "abstract": false,
+                    "doc": "",
+                    "signatures": [
+                        {
+                            "code": "public function name(): string",
+                            "doc": "",
+                            "parameters": [],
+                            "returns": "string",
+                            "file": "test/fixtures/lang-api/php/src/Store.php",
+                            "line": 30
+                        }
+                    ],
+                    "file": "test/fixtures/lang-api/php/src/Store.php",
+                    "line": 30
+                },
+                {
+                    "name": "add",
+                    "kind": "method",
+                    "static": false,
+                    "protected": false,
+                    "abstract": false,
+                    "doc": "/**\n     * Add an item.\n     *\n     * @param string $item The item to add\n     * @param int ...$times How often\n     * @return self The same store\n     */",
+                    "signatures": [
+                        {
+                            "code": "public function add(string $item, int ...$times): self",
+                            "doc": "/**\n     * Add an item.\n     *\n     * @param string $item The item to add\n     * @param int ...$times How often\n     * @return self The same store\n     */",
+                            "parameters": [
+                                {
+                                    "name": "item",
+                                    "type": "string",
+                                    "optional": false,
+                                    "rest": false,
+                                    "defaultValue": null
+                                },
+                                {
+                                    "name": "times",
+                                    "type": "int",
+                                    "optional": true,
+                                    "rest": true,
+                                    "defaultValue": null
+                                }
+                            ],
+                            "returns": "self",
+                            "file": "test/fixtures/lang-api/php/src/Store.php",
+                            "line": 42
+                        }
+                    ],
+                    "file": "test/fixtures/lang-api/php/src/Store.php",
+                    "line": 42
+                },
+                {
+                    "name": "empty",
+                    "kind": "method",
+                    "static": true,
+                    "protected": false,
+                    "abstract": false,
+                    "doc": "",
+                    "signatures": [
+                        {
+                            "code": "public static function empty(): Store",
+                            "doc": "",
+                            "parameters": [],
+                            "returns": "Store",
+                            "file": "test/fixtures/lang-api/php/src/Store.php",
+                            "line": 48
+                        }
+                    ],
+                    "file": "test/fixtures/lang-api/php/src/Store.php",
+                    "line": 48
+                },
+                {
+                    "name": "raw",
+                    "kind": "method",
+                    "static": false,
+                    "protected": false,
+                    "abstract": false,
+                    "doc": "/** @internal */",
+                    "signatures": [
+                        {
+                            "code": "public function raw(): array",
+                            "doc": "/** @internal */",
+                            "parameters": [],
+                            "returns": "array",
+                            "file": "test/fixtures/lang-api/php/src/Store.php",
+                            "line": 54
+                        }
+                    ],
+                    "file": "test/fixtures/lang-api/php/src/Store.php",
+                    "line": 54
+                },
+                {
+                    "name": "log",
+                    "kind": "method",
+                    "static": false,
+                    "protected": false,
+                    "abstract": false,
+                    "doc": "/** Log a receipt of another namespace. */",
+                    "signatures": [
+                        {
+                            "code": "public function log(MyShop\\Receipt $receipt): void",
+                            "doc": "/** Log a receipt of another namespace. */",
+                            "parameters": [
+                                {
+                                    "name": "receipt",
+                                    "type": "MyShop\\Receipt",
+                                    "optional": false,
+                                    "rest": false,
+                                    "defaultValue": null
+                                }
+                            ],
+                            "returns": "void",
+                            "file": "test/fixtures/lang-api/php/src/Logs.php",
+                            "line": 9
+                        }
+                    ],
+                    "file": "test/fixtures/lang-api/php/src/Logs.php",
+                    "line": 9
+                }
+            ],
+            "file": "test/fixtures/lang-api/php/src/Store.php",
+            "line": 20
+        },
+        {
+            "name": "openStore",
+            "kind": "function",
+            "doc": "/**\n * Open a store by name.\n *\n * @param Color|null $color Its color\n */",
+            "signatures": [
+                {
+                    "code": "function openStore(?Color $color = null, array $tags = ['a', 'b']): Store",
+                    "doc": "/**\n * Open a store by name.\n *\n * @param Color|null $color Its color\n */",
+                    "parameters": [
+                        {
+                            "name": "color",
+                            "type": "?Color",
+                            "optional": true,
+                            "rest": false,
+                            "defaultValue": "null"
+                        },
+                        {
+                            "name": "tags",
+                            "type": "array",
+                            "optional": true,
+                            "rest": false,
+                            "defaultValue": "['a', 'b']"
+                        }
+                    ],
+                    "returns": "Store",
+                    "file": "test/fixtures/lang-api/php/src/Store.php",
+                    "line": 65
+                }
+            ],
+            "file": "test/fixtures/lang-api/php/src/Store.php",
+            "line": 65
+        },
+        {
+            "name": "hidden",
+            "kind": "function",
+            "doc": "/** @internal */",
+            "signatures": [
+                {
+                    "code": "function hidden(): void",
+                    "doc": "/** @internal */",
+                    "parameters": [],
+                    "returns": "void",
+                    "file": "test/fixtures/lang-api/php/src/Store.php",
+                    "line": 71
+                }
+            ],
+            "file": "test/fixtures/lang-api/php/src/Store.php",
+            "line": 71
+        },
+        {
+            "name": "closeStore",
+            "kind": "function",
+            "doc": "/** Close a store. */",
+            "signatures": [
+                {
+                    "code": "function closeStore(Store $store): ?Other\\Shop\\Report",
+                    "doc": "/** Close a store. */",
+                    "parameters": [
+                        {
+                            "name": "store",
+                            "type": "Store",
+                            "optional": false,
+                            "rest": false,
+                            "defaultValue": null
+                        }
+                    ],
+                    "returns": "?Other\\Shop\\Report",
+                    "file": "test/fixtures/lang-api/php/src/helpers.php",
+                    "line": 6
+                }
+            ],
+            "file": "test/fixtures/lang-api/php/src/helpers.php",
+            "line": 6
+        }
+    ]
+}

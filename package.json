@@ -1,6 +1,6 @@
 {
   "name": "embedoc",
-  "version": "0.14.19",
+  "version": "0.14.20",
   "description": "In-place document generator that auto-updates marker blocks while preserving manual edits. Supports multiple datasources (SQLite, CSV, JSON, YAML, glob), programmable TypeScript embeds, and incremental builds with dependency tracking.",
   "type": "module",
   "workspaces": [
@@ -22,6 +22,7 @@
     "dist",
     "dist/embedoc.bundle.mjs",
     "dist/embedoc.bundle.mjs.map",
+    "extractors",
     "docs",
     "cli-contract.yaml",
     "README.md",
@@ -36,6 +37,7 @@
     "lint": "eslint src",
     "lint:fix": "eslint src --fix",
     "test": "vitest run",
+    "test:toolchains": "vitest run --config vitest.toolchains.config.ts",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "docs": "npm run build && node dist/cli.js build docs/api/README.md",

@@ -474,6 +474,8 @@ export type ApiLinkTarget = {
  * e.g. `./docs/api/{kindDir}/{name}.md`.
  */
 export type ApiSymbol = {
+  /** Language of the code blocks (default: `ts`). */
+  language?: string;
   /** Exported name. */
   name: string;
   kind: ApiSymbolKind;

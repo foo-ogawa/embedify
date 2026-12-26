@@ -1,0 +1,196 @@
+{
+ "symbols": [
+  {
+   "name": "Color",
+   "file": "test/fixtures/lang-api/python/shop/store.py",
+   "line": 8,
+   "kind": "enum",
+   "doc": "",
+   "extends": [
+    "Enum"
+   ],
+   "members": [
+    {
+     "name": "RED",
+     "kind": "enum-member",
+     "file": "test/fixtures/lang-api/python/shop/store.py",
+     "line": 9,
+     "type": "1",
+     "static": true,
+     "doc": ""
+    },
+    {
+     "name": "GREEN",
+     "kind": "enum-member",
+     "file": "test/fixtures/lang-api/python/shop/store.py",
+     "line": 10,
+     "type": "2",
+     "static": true,
+     "doc": ""
+    }
+   ]
+  },
+  {
+   "name": "Store",
+   "file": "test/fixtures/lang-api/python/shop/store.py",
+   "line": 21,
+   "kind": "class",
+   "doc": "A store of items.\n\nItems are kept in the order they were added.",
+   "extends": [],
+   "members": [
+    {
+     "name": "constructor",
+     "kind": "constructor",
+     "file": "test/fixtures/lang-api/python/shop/store.py",
+     "line": 27,
+     "doc": "",
+     "signatures": [
+      {
+       "code": "def __init__(self, options: StoreOptions) -> None",
+       "doc": "",
+       "parameters": [
+        {
+         "name": "options",
+         "type": "StoreOptions",
+         "optional": false,
+         "rest": false,
+         "defaultValue": null
+        }
+       ],
+       "returns": "None",
+       "file": "test/fixtures/lang-api/python/shop/store.py",
+       "line": 27
+      }
+     ]
+    },
+    {
+     "name": "size",
+     "kind": "accessor",
+     "file": "test/fixtures/lang-api/python/shop/store.py",
+     "line": 32,
+     "type": "int",
+     "doc": "Number of items."
+    },
+    {
+     "name": "add",
+     "kind": "method",
+     "file": "test/fixtures/lang-api/python/shop/store.py",
+     "line": 36,
+     "static": false,
+     "doc": "Add an item.",
+     "signatures": [
+      {
+       "code": "def add(self, item: str, *, times: int=1) -> None",
+       "doc": "Add an item.",
+       "parameters": [
+        {
+         "name": "item",
+         "type": "str",
+         "optional": false,
+         "rest": false,
+         "defaultValue": null
+        },
+        {
+         "name": "times",
+         "type": "int",
+         "optional": true,
+         "rest": false,
+         "defaultValue": "1"
+        }
+       ],
+       "returns": "None",
+       "file": "test/fixtures/lang-api/python/shop/store.py",
+       "line": 36
+      }
+     ]
+    },
+    {
+     "name": "empty",
+     "kind": "method",
+     "file": "test/fixtures/lang-api/python/shop/store.py",
+     "line": 41,
+     "static": true,
+     "doc": "",
+     "signatures": [
+      {
+       "code": "def empty() -> Store",
+       "doc": "",
+       "parameters": [],
+       "returns": "Store",
+       "file": "test/fixtures/lang-api/python/shop/store.py",
+       "line": 41
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "StoreOptions",
+   "file": "test/fixtures/lang-api/python/shop/store.py",
+   "line": 14,
+   "kind": "class",
+   "doc": "Options of a store.",
+   "extends": [],
+   "members": [
+    {
+     "name": "name",
+     "kind": "property",
+     "file": "test/fixtures/lang-api/python/shop/store.py",
+     "line": 17,
+     "type": "str",
+     "optional": false,
+     "doc": ""
+    },
+    {
+     "name": "color",
+     "kind": "property",
+     "file": "test/fixtures/lang-api/python/shop/store.py",
+     "line": 18,
+     "type": "Optional[Color]",
+     "optional": true,
+     "doc": ""
+    }
+   ]
+  },
+  {
+   "name": "open",
+   "file": "test/fixtures/lang-api/python/shop/store.py",
+   "line": 48,
+   "kind": "function",
+   "doc": "Open a store by name.",
+   "signatures": [
+    {
+     "code": "def open_store(name: str='main', *tags: str) -> Store",
+     "doc": "Open a store by name.",
+     "parameters": [
+      {
+       "name": "name",
+       "type": "str",
+       "optional": true,
+       "rest": false,
+       "defaultValue": "'main'"
+      },
+      {
+       "name": "*tags",
+       "type": "str",
+       "optional": true,
+       "rest": true,
+       "defaultValue": null
+      }
+     ],
+     "returns": "Store",
+     "file": "test/fixtures/lang-api/python/shop/store.py",
+     "line": 48
+    }
+   ]
+  },
+  {
+   "name": "MAX_ITEMS",
+   "file": "test/fixtures/lang-api/python/shop/util.py",
+   "line": 1,
+   "kind": "variable",
+   "doc": "",
+   "code": "MAX_ITEMS: int = 100"
+  }
+ ]
+}
